@@ -1,27 +1,70 @@
-# Attachment OS MCP route
+# Attachment OS MCP server
 
-Copy `app/api/mcp/route.ts` into the existing Next.js app. For a project with
-a `src/app` directory, place the route under `src/app/api/mcp` instead.
+A Next.js app on Vercel that serves an MCP server at `/api/mcp`. Anyone can use
+it with no sign-in. Each user works in a private guest session, and can create
+an account at the end to keep their profile.
 
-From the Next.js project root, install the runtime dependencies:
+- Production: `https://attachment-os.vercel.app/api/mcp`
+- Database: Neon Postgres from the Vercel Marketplace
+- Accounts: Neon Auth, used only when a guest saves their report
+
+## How guest sessions work
+
+1. `start_guest_session` returns a random `guestKey`. The AI passes it to the
+   other tools and keeps it private. Only a SHA-256 hash of the key is stored.
+2. Profile data lives in `guest_profiles` under that session. Unsaved guest data
+   becomes unreadable after 24 hours. It is physically deleted the next time a
+   session starts.
+3. `create_save_link` returns a one-time link (valid for one hour) to `/save`.
+   There the user creates an account or signs in. Their profile then moves into
+   `relationship_profiles` under their account, and the guest session is deleted.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `start_guest_session` | Starts a private guest session |
+| `score_attachment_reflection` | Scores anxiety and avoidance totals (each 0–12, or null if incomplete) |
+| `save_relationship_profile` | Replaces the guest's whole profile. Preferences left out are cleared. |
+| `get_relationship_context` | Returns only the fields asked for |
+| `delete_relationship_profile` | Deletes the profile. Requires `confirmed: true`. |
+| `create_save_link` | Creates the link to save the profile to an account |
+
+The AI must get the user's confirmation before replacing or deleting a profile.
+
+## Local development
 
 ```sh
-npm install mcp-handler@2.5.0 @modelcontextprotocol/server@2 zod@4 @supabase/supabase-js
+npm install
+vercel env pull .env.local   # DATABASE_URL, NEON_AUTH_BASE_URL, ...
+npm run dev                  # http://localhost:3000/api/mcp
 ```
 
-Apply `supabase/001_relationship_profiles.sql` once in the Supabase project.
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Use the
-publishable key so the database applies the signed-in user's row-level policies.
+Database setup: run the files in `db/migrations/` in order. The `supabase/`
+folder is an old reference and is not used.
 
-Run the Next.js dev server and connect an MCP client to
-`http://localhost:3000/api/mcp` using a valid Supabase user access token as a bearer token.
-Do not paste access tokens into chat or commit them to the repository.
+Test with the MCP Inspector (`npx @modelcontextprotocol/inspector`, Streamable
+HTTP, no auth). For the full test, run:
 
-The route supports bearer-token testing. ChatGPT sign-in still needs an OAuth
-client flow and protected-resource metadata. Verify access with two separate
-accounts on the configured Supabase project before deployment.
+```sh
+node scripts/guest-test.mjs http://localhost:3000
+```
 
-Anxiety and avoidance totals are each in the range 0–12. Send null for an
-incomplete scale. Saving replaces the whole approved profile, clearing omitted
-preferences. Reading returns only the requested fields. The caller must obtain
-user confirmation before replacing or deleting a profile.
+It covers two separate guests, expired and fake keys, and the save flow. It needs
+`DATABASE_URL` in the environment, and it creates one throwaway
+`@example.com` account.
+
+## Neon Auth setup
+
+- Trusted domains must include `https://attachment-os.vercel.app`. The save page
+  calls Neon Auth from the server and sends this address as the Origin.
+- Localhost is allowed for local testing. Turn it off before public launch.
+
+## Protection
+
+- Vercel Firewall rate-limits `/api/save` to 10 requests per minute per IP.
+- MCP requests come from AI providers' shared servers, so the MCP endpoint
+  should be rate-limited in code (per guest key, plus a ceiling on new
+  sessions). It isn't yet.
+
+Never commit `.env.local` or paste access tokens into chat.
