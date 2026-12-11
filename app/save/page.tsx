@@ -17,6 +17,8 @@ export default async function SavePage({
   const error = Object.hasOwn(saveErrorMessages, errorKey)
     ? saveErrorMessages[errorKey as keyof typeof saveErrorMessages]
     : undefined;
+  // A returning user who already has a saved profile must sign in, not create an account.
+  const returning = errorKey === 'profile_exists' || errorKey === 'account_exists' || errorKey === 'wrong_password';
 
   if (one(params.status) === 'saved') {
     return (
@@ -57,11 +59,11 @@ export default async function SavePage({
         </label>
         <fieldset style={{ border: 0, padding: 0, margin: '0 0 16px' }}>
           <label>
-            <input type="radio" name="mode" value="create" defaultChecked /> Create a new account
+            <input type="radio" name="mode" value="create" defaultChecked={!returning} /> Create a new account
           </label>
           <br />
           <label>
-            <input type="radio" name="mode" value="signin" /> I already have an account
+            <input type="radio" name="mode" value="signin" defaultChecked={returning} /> I already have an account
           </label>
         </fieldset>
         {errorKey === 'profile_exists' && (

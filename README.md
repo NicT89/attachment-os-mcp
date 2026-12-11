@@ -13,11 +13,12 @@ an account at the end to keep their profile.
 1. `start_guest_session` returns a random `guestKey`. The AI passes it to the
    other tools and keeps it private. Only a SHA-256 hash of the key is stored.
 2. Profile data lives in `guest_profiles` under that session. Unsaved guest data
-   becomes unreadable after 24 hours. It is physically deleted the next time a
-   session starts.
+   becomes unreadable after 24 hours. A daily cleanup job (03:00 UTC) physically
+   deletes it.
 3. `create_save_link` returns a one-time link (valid for one hour) to `/save`.
    There the user creates an account or signs in. Their profile then moves into
    `relationship_profiles` under their account, and the guest session is deleted.
+   An existing saved profile is only replaced if the user ticks "replace".
 
 ## Tools
 
@@ -63,8 +64,20 @@ It covers two separate guests, expired and fake keys, and the save flow. It need
 ## Protection
 
 - Vercel Firewall rate-limits `/api/save` to 10 requests per minute per IP.
-- MCP requests come from AI providers' shared servers, so the MCP endpoint
-  should be rate-limited in code (per guest key, plus a ceiling on new
-  sessions). It isn't yet.
+- MCP requests come from AI providers' shared servers, so the MCP endpoint is
+  rate-limited in code: 60 new guest sessions per minute in total, and 30 calls
+  per minute per guest session.
+- `/api/cleanup` runs daily from Vercel Cron and requires `CRON_SECRET`.
+
+## Environment variables
+
+Besides the Neon variables: `CRON_SECRET` (cleanup job) and
+`OPENAI_APPS_CHALLENGE` (the token OpenAI's portal shows during domain
+verification).
+
+## Versions and releases
+
+See `CHANGELOG.md` and `docs/RELEASING.md`. Releases are tagged `vX.Y.Z` after
+they are deployed.
 
 Never commit `.env.local` or paste access tokens into chat.

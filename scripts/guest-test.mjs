@@ -5,6 +5,9 @@
 // saved profile at the end.
 import { neon } from '@neondatabase/serverless';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const expectedVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version;
 
 const base = process.argv[2].replace(/\/$/, '');
 const mcpUrl = `${base}/api/mcp`;
@@ -33,23 +36,27 @@ function check(label, ok, detail) {
   if (!ok) failures++;
 }
 
-async function submitSave(code, email, password, mode) {
+async function submitSave(code, email, password, mode, replace) {
   const res = await fetch(`${base}/api/save`, {
     method: 'POST',
-    body: new URLSearchParams({ code, email, password, mode }),
+    body: new URLSearchParams({ code, email, password, mode, ...(replace ? { replace: 'yes' } : {}) }),
     redirect: 'manual',
   });
   return new URL(res.headers.get('location'), base).searchParams;
 }
 
-// No sign-in needed
+// Version and no sign-in needed
+const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'guest-test', version: '1' } });
+check(`server reports version ${expectedVersion}`, init.result?.serverInfo?.version === expectedVersion, init.result?.serverInfo);
 const list = await rpc('tools/list', {});
 check('works with no sign-in, lists 6 tools', list.result?.tools?.length === 6, list);
+check('every tool declares an output schema', list.result?.tools?.every((t) => t.outputSchema), list.result?.tools?.map((t) => t.name));
 
 const g1 = await call('start_guest_session', {});
 const g2 = await call('start_guest_session', {});
 check('guest sessions start', typeof g1.guestKey === 'string' && g1.guestKey !== g2.guestKey, { g1, g2 });
-const hours = (new Date(g1.expiresAt) - Date.now()) / 36e5;
+check('tool output has no timestamps', Object.keys(g1).join() === 'guestKey', g1);
+const [{ hours }] = await sql`select extract(epoch from expires_at - now()) / 3600 as hours from guest_sessions order by created_at desc limit 1`;
 check('guest session expires in ~24 hours', hours > 23.9 && hours <= 24, hours);
 
 check('scoring works', (await call('score_attachment_reflection', { anxietyTotal: 6, avoidanceTotal: 12 })).avoidance === 100);
@@ -99,6 +106,22 @@ const stored = await sql`select summary, preferred_tone from relationship_profil
 check('profile moved into the account', stored[0]?.summary === 'Guest one' && stored[0]?.preferred_tone === 'warm', stored);
 check('guest key stops working after saving', (await call('get_relationship_context', { guestKey: g1.guestKey, requiredFields: ['summary'] })).isError === true);
 check('save link cannot be reused', (await submitSave(code, email, password, 'signin')).get('error') === 'link_invalid');
+
+// A second report never silently overwrites a saved one
+const g4 = await call('start_guest_session', {});
+await call('save_relationship_profile', { guestKey: g4.guestKey, summary: 'Second report' });
+const code4 = new URL((await call('create_save_link', { guestKey: g4.guestKey })).saveUrl).searchParams.get('code');
+check('second save is refused without consent', (await submitSave(code4, email, password, 'signin')).get('error') === 'profile_exists');
+const kept = await sql`select summary from relationship_profiles where user_id in (select id::text from neon_auth."user" where email = ${email})`;
+check('first saved profile is untouched', kept[0]?.summary === 'Guest one', kept);
+const page4 = await (await fetch(`${base}/save?code=${code4}&error=profile_exists`)).text();
+check('replace checkbox shown, sign-in preselected', page4.includes('name="replace"') && /<input(?=[^>]*value="signin")(?=[^>]*checked)[^>]*>/.test(page4));
+check('replacing with consent saves', (await submitSave(code4, email, password, 'signin', true)).get('status') === 'saved');
+const replaced = await sql`select summary from relationship_profiles where user_id in (select id::text from neon_auth."user" where email = ${email})`;
+check('profile replaced after consent', replaced[0]?.summary === 'Second report', replaced);
+
+// Cleanup job is protected
+check('cleanup job rejects calls without the secret', (await fetch(`${base}/api/cleanup`)).status === 401);
 check('unknown error codes in the URL show no message', !(await (await fetch(`${base}/save?code=x&error=${encodeURIComponent('Call 555-0100')}`)).text()).includes('role="alert"'));
 
 // Cleanup test data
