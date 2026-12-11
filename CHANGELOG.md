@@ -4,7 +4,12 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [0.3.0] - unreleased
+## [0.4.0] - unreleased
+
+- Draft privacy and terms pages and saved-account management proposal.
+- Document authentication review risks and launch gates.
+
+## [0.3.0] - previously prepared (deployment unverified)
 
 Security fixes and preparation for OpenAI plugin review (PR #1, PR #2).
 
