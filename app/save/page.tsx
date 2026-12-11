@@ -64,6 +64,11 @@ export default async function SavePage({
             <input type="radio" name="mode" value="signin" /> I already have an account
           </label>
         </fieldset>
+        {errorKey === 'profile_exists' && (
+          <label style={{ display: 'block', marginBottom: 16 }}>
+            <input type="checkbox" name="replace" value="yes" /> Replace my existing saved profile with this report.
+          </label>
+        )}
         <button type="submit" style={{ padding: '10px 16px', fontSize: 16 }}>
           Save my report
         </button>

@@ -22,8 +22,9 @@ export async function POST(request: Request) {
     const account = await signInOrUp(mode, email, password);
     if ('error' in account) return back(account.error);
 
-    const outcome = await claimGuestData(code, account.userId);
+    const outcome = await claimGuestData(code, account.userId, form.get('replace') === 'yes');
     if (outcome === 'invalid') return back('link_invalid');
+    if (outcome === 'exists') return back('profile_exists');
     if (outcome === 'empty') return back('nothing_to_save');
     return Response.redirect(new URL('/save?status=saved', request.url), 303);
   } catch {
