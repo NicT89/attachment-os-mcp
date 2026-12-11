@@ -42,14 +42,16 @@ const handler = createMcpHandler(
       'start_guest_session',
       {
         description:
-          'Start a private guest session. No sign-in is needed. Call this once before saving or reading a profile, and pass the returned guestKey to the other tools. Keep the guestKey private: do not show it to the user. Unsaved guest data is deleted after 24 hours.',
+          'Start a private guest session. No sign-in is needed. Call this once before saving or reading a profile, and pass the returned guestKey to the other tools. Keep the guestKey private: do not show it to the user. Guest access normally expires after 24 hours; save links can extend expiry and scheduled cleanup removes expired data.',
         inputSchema: z.strictObject({}),
+        outputSchema: z.strictObject({ guestKey: z.string() }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async () => {
         try {
           if (!await allowRequest('new-session', 'global', 60)) return failure('Session limit reached. Try again shortly.');
-          return result(await createGuestSession());
+          const { guestKey } = await createGuestSession();
+          return result({ guestKey });
         } catch {
           return failure('Could not start a guest session.');
         }
@@ -59,12 +61,13 @@ const handler = createMcpHandler(
     server.registerTool(
       'score_attachment_reflection',
       {
-        description: 'Score two questionnaire totals from 0 to 12. Use null for an incomplete scale. Send only totals.',
+        description: 'Score two questionnaire totals from 0 to 12. Use null for an incomplete scale. Send only totals. Educational reflection only, not a diagnosis or therapy.',
         inputSchema: z.strictObject({ anxietyTotal: total, avoidanceTotal: total }),
+        outputSchema: z.strictObject({ anxiety: z.number().nullable(), avoidance: z.number().nullable(), scaleMaximum: z.number(), disclaimer: z.string() }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       async ({ anxietyTotal, avoidanceTotal }) =>
-        result({ anxiety: score(anxietyTotal), avoidance: score(avoidanceTotal), scaleMaximum: 100 }),
+        result({ anxiety: score(anxietyTotal), avoidance: score(avoidanceTotal), scaleMaximum: 100, disclaimer: 'Educational reflection only; not a diagnosis or therapy.' }),
     );
 
     server.registerTool(
@@ -79,6 +82,7 @@ const handler = createMcpHandler(
           conflict_preferences: preference.optional(),
           support_preferences: preference.optional(),
         }),
+        outputSchema: z.strictObject({ saved: z.boolean() }),
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       },
       async ({ guestKey, summary, preferred_tone, conflict_preferences, support_preferences }) => {
@@ -110,6 +114,7 @@ const handler = createMcpHandler(
         description:
           'Read only the fields needed for the current task from the guest’s approved profile. Use the smallest relevant field list.',
         inputSchema: z.strictObject({ guestKey, requiredFields: z.array(profileField).min(1).max(4) }),
+        outputSchema: z.strictObject({ profile: z.strictObject({ summary: z.string().nullable().optional(), preferred_tone: z.string().nullable().optional(), conflict_preferences: z.string().nullable().optional(), support_preferences: z.string().nullable().optional() }).nullable() }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       async ({ guestKey, requiredFields }) => {
@@ -135,6 +140,7 @@ const handler = createMcpHandler(
       {
         description: 'Delete the guest’s saved profile after they explicitly confirm deletion.',
         inputSchema: z.strictObject({ guestKey, confirmed: z.literal(true) }),
+        outputSchema: z.strictObject({ deleted: z.boolean() }),
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       },
       async ({ guestKey }) => {
@@ -156,6 +162,7 @@ const handler = createMcpHandler(
         description:
           'Only when the user says they want to keep their report: create a one-time link where they can create a free account (or sign in) and save their profile. The link works for one hour. Share the link with the user.',
         inputSchema: z.strictObject({ guestKey }),
+        outputSchema: z.strictObject({ saveUrl: z.string() }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async ({ guestKey }) => {
@@ -165,7 +172,7 @@ const handler = createMcpHandler(
           if (!await allowRequest('guest', sessionId, 30)) return failure('Request limit reached. Try again shortly.');
           const saved = await createSaveCode(sessionId);
           if (!saved) return failure(EXPIRED);
-          return result({ saveUrl: `${appUrl()}/save?code=${saved.code}`, expiresAt: saved.expiresAt });
+          return result({ saveUrl: `${appUrl()}/save?code=${saved.code}` });
         } catch {
           return failure('Could not create a save link.');
         }
