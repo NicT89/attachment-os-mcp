@@ -1,5 +1,6 @@
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
+import { allowRequest } from '@/lib/rate-limit';
 import { appUrl } from '@/lib/app-url';
 import { database } from '@/lib/db';
 import { createGuestSession, createSaveCode, guestSessionId } from '@/lib/guest';
@@ -47,6 +48,7 @@ const handler = createMcpHandler(
       },
       async () => {
         try {
+          if (!await allowRequest('new-session', 'global', 60)) return failure('Session limit reached. Try again shortly.');
           return result(await createGuestSession());
         } catch {
           return failure('Could not start a guest session.');
@@ -83,6 +85,7 @@ const handler = createMcpHandler(
         try {
           const sessionId = await guestSessionId(guestKey);
           if (!sessionId) return failure(EXPIRED);
+          if (!await allowRequest('guest', sessionId, 30)) return failure('Request limit reached. Try again shortly.');
           await database()`
             insert into guest_profiles
               (session_id, summary, preferred_tone, conflict_preferences, support_preferences, updated_at)
@@ -113,6 +116,7 @@ const handler = createMcpHandler(
         try {
           const sessionId = await guestSessionId(guestKey);
           if (!sessionId) return failure(EXPIRED);
+          if (!await allowRequest('guest', sessionId, 30)) return failure('Request limit reached. Try again shortly.');
           const rows = (await database()`
             select summary, preferred_tone, conflict_preferences, support_preferences
             from guest_profiles where session_id = ${sessionId}`) as ProfileRow[];
@@ -137,6 +141,7 @@ const handler = createMcpHandler(
         try {
           const sessionId = await guestSessionId(guestKey);
           if (!sessionId) return failure(EXPIRED);
+          if (!await allowRequest('guest', sessionId, 30)) return failure('Request limit reached. Try again shortly.');
           await database()`delete from guest_profiles where session_id = ${sessionId}`;
           return result({ deleted: true });
         } catch {
@@ -157,6 +162,7 @@ const handler = createMcpHandler(
         try {
           const sessionId = await guestSessionId(guestKey);
           if (!sessionId) return failure(EXPIRED);
+          if (!await allowRequest('guest', sessionId, 30)) return failure('Request limit reached. Try again shortly.');
           const saved = await createSaveCode(sessionId);
           if (!saved) return failure(EXPIRED);
           return result({ saveUrl: `${appUrl()}/save?code=${saved.code}`, expiresAt: saved.expiresAt });
