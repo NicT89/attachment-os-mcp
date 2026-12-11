@@ -6,6 +6,7 @@ Every release of the Attachment OS MCP server. The version is set in
 
 ## [0.4.0] - unreleased
 
+- Cap save links at original guest expiry; clarify physical cleanup timing and improve password autofill defaults.
 - Add reviewer video playback page and recording/hosting instructions.
 - Draft privacy and terms pages and saved-account management proposal.
 - Document authentication review risks and launch gates.

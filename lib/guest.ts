@@ -29,14 +29,13 @@ export async function guestSessionId(guestKey: string) {
   return rows[0]?.id;
 }
 
-/** Creates a one-hour, one-time save code and keeps the session alive at least that long. */
+/** Creates a one-time save code capped by the original guest expiry. */
 export async function createSaveCode(sessionId: string) {
   const code = secret();
   const rows = (await database()`
     update guest_sessions set
       save_code_hash = ${hash(code)},
-      save_code_expires_at = now() + interval '1 hour',
-      expires_at = greatest(expires_at, now() + interval '1 hour')
+      save_code_expires_at = least(expires_at, now() + interval '1 hour')
     where id = ${sessionId} and expires_at > now()
     returning save_code_expires_at`) as { save_code_expires_at: Date }[];
   if (!rows[0]) return undefined;

@@ -43,7 +43,7 @@ const handler = createMcpHandler(
       'start_guest_session',
       {
         description:
-          'Start a private guest session. No sign-in is needed. Call this once before saving or reading a profile, and pass the returned guestKey to the other tools. Keep the guestKey private: do not show it to the user. Guest access normally expires after 24 hours; save links can extend expiry and scheduled cleanup removes expired data.',
+          'Start a private guest session. No sign-in is needed. Call this once before saving or reading a profile, and pass the returned guestKey to the other tools. Keep the guestKey private: do not show it to the user. Guest access expires after 24 hours; scheduled cleanup removes expired data.',
         inputSchema: z.strictObject({}),
         outputSchema: z.strictObject({ guestKey: z.string() }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -161,7 +161,7 @@ const handler = createMcpHandler(
       'create_save_link',
       {
         description:
-          'Only when the user says they want to keep their report: create a one-time link where they can create a free account (or sign in) and save their profile. The link works for one hour. Share the link with the user.',
+          'Only when the user says they want to keep their report: create a one-time link where they can create a free account (or sign in) and save their profile. The link works for up to one hour, capped by guest expiry. Share the link with the user.',
         inputSchema: z.strictObject({ guestKey }),
         outputSchema: z.strictObject({ saveUrl: z.string() }),
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
