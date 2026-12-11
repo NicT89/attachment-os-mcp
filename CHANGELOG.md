@@ -1,0 +1,46 @@
+# Changelog
+
+Every release of the Attachment OS MCP server. The version is set in
+`package.json` and reported by the server as `serverInfo.version`. See
+`docs/RELEASING.md` for the rules.
+
+## [0.3.0] - unreleased
+
+Security fixes and preparation for OpenAI plugin review (PR #1, PR #2).
+
+### Database migrations (apply before deploying)
+- `003_atomic_claim.sql`: `claim_guest_profile` function.
+- `004_rate_limits.sql`: `request_limits` table.
+
+### Changed
+- Tool responses no longer include timestamps. `start_guest_session` returns
+  only `guestKey`, and `create_save_link` returns only `saveUrl`.
+- Saving a report no longer overwrites an existing saved profile. The user
+  must tick "Replace my existing saved profile".
+- Save links are redeemed in a single database step, so two people can't
+  redeem the same link at once.
+- The save page preselects "I already have an account" for returning users.
+- The scoring tool returns a "not a diagnosis or therapy" disclaimer.
+
+### Added
+- Output schemas on all six tools.
+- Rate limits: 60 new guest sessions per minute in total, and 30 calls per
+  minute per guest session.
+- Daily cleanup job at 03:00 UTC (`/api/cleanup`, protected by `CRON_SECRET`).
+- `/.well-known/openai-apps-challenge` for OpenAI domain verification (token
+  from `OPENAI_APPS_CHALLENGE`).
+- Versioning rules (`docs/RELEASING.md`) and this changelog. The server
+  version now comes from `package.json`.
+
+## [0.2.0] - 2026-12-08
+
+### Added
+- Guest sessions: use the MCP with no sign-in. Guest data expires after 24 hours.
+- `create_save_link` and the `/save` page, to save a report to a Neon Auth account.
+- Firewall rate limit on `/api/save` (10 per minute per IP).
+
+## [0.1.0] - 2026-12-07
+
+### Added
+- First version: MCP server on Vercel with Neon Postgres, with sign-in
+  required through Neon Auth.

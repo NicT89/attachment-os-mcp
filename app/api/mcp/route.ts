@@ -2,6 +2,7 @@ import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
 import { allowRequest } from '@/lib/rate-limit';
 import { appUrl } from '@/lib/app-url';
+import { version } from '@/package.json';
 import { database } from '@/lib/db';
 import { createGuestSession, createSaveCode, guestSessionId } from '@/lib/guest';
 
@@ -179,7 +180,7 @@ const handler = createMcpHandler(
       },
     );
   },
-  { serverInfo: { name: 'attachment-os', version: '0.2.0' } },
+  { serverInfo: { name: 'attachment-os', version } },
 );
 
 export { handler as GET, handler as POST };
