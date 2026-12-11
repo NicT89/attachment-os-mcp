@@ -43,35 +43,9 @@ export async function createSaveCode(sessionId: string) {
   return { code, expiresAt: new Date(rows[0].save_code_expires_at).toISOString() };
 }
 
-export type ClaimResult = 'saved' | 'invalid' | 'empty';
+export type ClaimResult = 'saved' | 'invalid' | 'empty' | 'exists';
 
-/** Moves a guest's data into the signed-in user's profile, then deletes the guest session. */
-export async function claimGuestData(code: string, userId: string): Promise<ClaimResult> {
-  const sql = database();
-  const codeHash = hash(code);
-  const [found] = await sql.transaction([
-    sql`
-      select s.id, (p.session_id is not null) as has_profile
-      from guest_sessions s left join guest_profiles p on p.session_id = s.id
-      where s.save_code_hash = ${codeHash} and s.save_code_expires_at > now() and s.expires_at > now()`,
-    sql`
-      insert into relationship_profiles
-        (user_id, summary, preferred_tone, conflict_preferences, support_preferences, updated_at)
-      select ${userId}, p.summary, p.preferred_tone, p.conflict_preferences, p.support_preferences, now()
-      from guest_sessions s join guest_profiles p on p.session_id = s.id
-      where s.save_code_hash = ${codeHash} and s.save_code_expires_at > now() and s.expires_at > now()
-      on conflict (user_id) do update set
-        summary = excluded.summary,
-        preferred_tone = excluded.preferred_tone,
-        conflict_preferences = excluded.conflict_preferences,
-        support_preferences = excluded.support_preferences,
-        updated_at = now()`,
-    sql`
-      delete from guest_sessions
-      where save_code_hash = ${codeHash} and save_code_expires_at > now() and expires_at > now()
-        and exists (select 1 from guest_profiles p where p.session_id = guest_sessions.id)`,
-  ]);
-  const row = (found as { id: string; has_profile: boolean }[])[0];
-  if (!row) return 'invalid';
-  return row.has_profile ? 'saved' : 'empty';
+export async function claimGuestData(code: string, userId: string, replace = false): Promise<ClaimResult> {
+  const rows = await database()`select public.claim_guest_profile(${hash(code)}, ${userId}, ${replace}) as outcome` as { outcome: ClaimResult }[];
+  return rows[0].outcome;
 }

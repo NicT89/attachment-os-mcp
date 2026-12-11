@@ -8,6 +8,7 @@ export const saveErrorMessages = {
   signin_failed: 'We couldn’t sign you in. Please try again.',
   link_invalid: 'This save link has expired or was already used. Ask the assistant for a new one.',
   nothing_to_save: 'There’s no profile to save yet. Finish your profile in the chat first.',
+  profile_exists: 'A saved profile already exists. Select the replacement checkbox only if you want to replace it, then sign in again.',
   unknown: 'Something went wrong. Please try again.',
 } as const;
 
