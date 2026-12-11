@@ -1,0 +1,10 @@
+export default function PrivacyPage() {
+  return <main><h1>Attachment OS Privacy Policy — draft</h1>
+    <p>Attachment OS is operated by Launch99 Agency. It provides educational reflection, not therapy or diagnosis.</p>
+    <h2>Data we process</h2><p>Questionnaire totals are used to calculate scores. If you approve saving a guest profile, we store your summary and any tone, conflict and support preferences you provide. Avoid including identifying or sensitive details about other people.</p>
+    <h2>Retention</h2><p>Unsaved guest access expires after 24 hours by default. A save link can extend access for one hour; expired records are removed by scheduled daily cleanup. You can request deletion of the guest profile in the plugin. ChatGPT conversation history is managed separately by OpenAI.</p>
+    <p>If you choose to keep your report, we retain your approved profile, account identifier and update time until deletion is requested. Neon Auth processes account email and credentials. Vercel hosts the service and Neon stores account and profile data.</p>
+    <h2>Deletion and access</h2><p>Saved account and profile deletion currently require operator assistance; self-service controls are planned. Contact details must be supplied and the request process verified before public launch.</p>
+    <h2>Contact</h2><p>Privacy contact: pending owner confirmation. This draft is not ready for publication.</p>
+  </main>;
+}
