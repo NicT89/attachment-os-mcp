@@ -1,8 +1,3 @@
 export default function Home() {
-  return (
-    <main>
-      <h1>Attachment OS</h1>
-      <p>MCP endpoint: /api/mcp</p>
-    </main>
-  );
+  return <main><p>PRIVATE RELATIONSHIP REFLECTION</p><h1>Understand your relationship patterns.</h1><p>Attachment OS helps you explore attachment tendencies through educational reflection in ChatGPT. Saving a report is optional.</p><p><a className="primary" href="https://attachment-os.buildai.chatgpt.site">Visit Attachment OS</a></p><h2>Manage your information</h2><p>Use the save link generated in ChatGPT to keep an approved report. For access or deletion requests, visit <a href="/support">support</a>.</p><p>Not therapy, a clinical assessment or a diagnosis.</p></main>;
 }
