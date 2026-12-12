@@ -6,6 +6,7 @@ Every release of the Attachment OS MCP server. The version is set in
 
 ## [0.4.0] - unreleased
 
+- Add shared responsive application frontend and document public website/backend boundaries.
 - Add support page and configurable public contact address.
 - Cap save links at original guest expiry; clarify physical cleanup timing and improve password autofill defaults.
 - Add reviewer video playback page and recording/hosting instructions.
