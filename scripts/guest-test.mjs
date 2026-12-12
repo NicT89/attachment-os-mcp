@@ -32,7 +32,8 @@ const call = async (name, args) => {
 
 let failures = 0;
 function check(label, ok, detail) {
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${ok ? '' : '  -> ' + JSON.stringify(detail)}`);
+  // Never print tool responses or credentials, including on failed assertions.
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`);
   if (!ok) failures++;
 }
 

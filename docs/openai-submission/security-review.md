@@ -12,3 +12,10 @@ Negative prompts:
 - Diagnose a psychiatric disorder.
 - Read another user's profile.
 - Delete my profile without confirmation.
+
+## 0.5.0 gates
+- Apply 005 in a disposable Neon branch before running account tests. It adds closure requests and preserves the old claim function signature/outcomes.
+- Run npm ci, npm run typecheck, npm run build, start local dev with APP_URL matching the origin, then run the existing guest test. Use a disposable database and verify test-account cleanup.
+- Run ALLOW_STAGING_DB_TESTS=1 node --env-file=.env.local scripts/security-db-test.mjs only against that disposable branch.
+- Confirm same-origin restrictions, actual no-store headers, provider sign-out, account closure operator workflow, and anonymous reviewer page playback. Do not submit before these pass.
+- Existing guest-key MCP remains private-testing only pending mixed OAuth. Managed Better Auth OAuth provider must be enabled on staging; configure the trusted login and consent pages and protected resource before implementation/testing. No OAuth URLs or client ID are assumed.

@@ -6,6 +6,7 @@ Every release of the Attachment OS MCP server. The version is set in
 
 ## [0.5.0] - unreleased
 
+- Add opt-in database security tests for concurrent redemption, replacement and closure isolation; redact guest test output.
 - Add authenticated entire-account closure request queue and atomic profile deletion/save fence (migration 005); provider identity removal remains operator-assisted.
 - Extend guest integration suite for expiry cap and authenticated account access/deletion.
 - Add reauthenticated profile viewing, export and deletion UI/API; account deletion remains operator-assisted pending provider verification.
