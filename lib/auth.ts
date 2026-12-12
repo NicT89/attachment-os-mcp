@@ -14,6 +14,7 @@ export async function verifyNeonAuthToken(token: string): Promise<string | undef
   try {
     const { payload } = await jwtVerify(token, jwks, {
       algorithms: ['EdDSA'],
+      requiredClaims: ['exp', 'sub'],
       issuer: origin,
       audience: origin,
     });

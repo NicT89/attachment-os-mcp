@@ -1,5 +1,6 @@
 import { saveErrorMessages } from '@/lib/save-errors';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Save your report · Attachment OS' };
 
 const box = { maxWidth: 420, margin: '64px auto', padding: 24, fontFamily: 'system-ui, sans-serif', lineHeight: 1.5 } as const;
@@ -24,7 +25,7 @@ export default async function SavePage({
     return (
       <main style={box}>
         <h1>Your report is saved</h1>
-        <p>Your profile is now stored in your account. You can close this page.</p>
+        <p>Your profile is now stored in your account. You can <a href="/account">manage your saved report</a> or close this page.</p>
       </main>
     );
   }
