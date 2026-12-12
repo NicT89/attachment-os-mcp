@@ -9,6 +9,7 @@ const credentials = { email: z.string().trim().email().max(254), password: z.str
 const input = z.discriminatedUnion('action', [
   z.strictObject({ ...credentials, action: z.literal('view') }),
   z.strictObject({ ...credentials, action: z.literal('delete_profile'), confirmed: z.literal(true) }),
+  z.strictObject({ ...credentials, action: z.literal('request_account_deletion'), confirmed: z.literal(true) }),
 ]);
 const respond = (body: object, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } });
 
@@ -19,7 +20,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.text();
     if (body.length > 4096) return respond({ error: 'Invalid request.' }, 400);
-    const parsed = input.safeParse(JSON.parse(body));
+    let json: unknown;
+    try { json = JSON.parse(body); } catch { return respond({ error: 'Invalid request.' }, 400); }
+    const parsed = input.safeParse(json);
     if (!parsed.success) return respond({ error: 'Check the fields and confirm deletion if requested.' }, 400);
     const { email, password, action } = parsed.data;
     if (!await allowRequest('account-global', 'global', 120) || !await allowRequest('account-email', email.toLowerCase(), 5))
@@ -27,6 +30,12 @@ export async function POST(request: Request) {
     const account = await signInOrUp('signin', email, password);
     if ('error' in account) return respond({ error: 'Could not authenticate. Check your credentials.' }, 401);
     const sql = database();
+    if (action === 'request_account_deletion') {
+      await sql`select public.request_account_deletion(${account.userId})`;
+      return respond({ deletionRequested: true });
+    }
+    const pending = await sql`select 1 from account_deletion_requests where user_id = ${account.userId}`;
+    if (pending.length) return respond({ profile: null, deletionRequested: true });
     if (action === 'delete_profile') {
       await sql`delete from relationship_profiles where user_id = ${account.userId}`;
       return respond({ deleted: true });
