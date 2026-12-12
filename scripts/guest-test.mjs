@@ -39,6 +39,7 @@ function check(label, ok, detail) {
 async function submitSave(code, email, password, mode, replace) {
   const res = await fetch(`${base}/api/save`, {
     method: 'POST',
+    headers: { origin: new URL(base).origin },
     body: new URLSearchParams({ code, email, password, mode, ...(replace ? { replace: 'yes' } : {}) }),
     redirect: 'manual',
   });

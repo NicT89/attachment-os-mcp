@@ -32,8 +32,15 @@ export async function signInOrUp(mode: 'create' | 'signin', email: string, passw
   }
 
   const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-  const tokenRes = await fetch(`${base}/token`, { headers: { cookie, origin: appUrl() }, cache: 'no-store' });
-  const { token } = (await tokenRes.json().catch(() => ({}))) as { token?: string };
-  const userId = token ? await verifyNeonAuthToken(token) : undefined;
-  return userId ? { userId } : { error: 'signin_failed' };
+  if (!cookie) return { error: 'signin_failed' };
+  try {
+    const tokenRes = await fetch(`${base}/token`, { headers: { cookie, origin: appUrl() }, cache: 'no-store' });
+    const { token } = (await tokenRes.json().catch(() => ({}))) as { token?: string };
+    const userId = token ? await verifyNeonAuthToken(token) : undefined;
+    return userId ? { userId } : { error: 'signin_failed' };
+  } finally {
+    // These server-side credentials are used for one operation only. End the
+    // temporary provider session; the browser is never given its cookie.
+    await fetch(`${base}/sign-out`, { method: 'POST', headers: { cookie, origin: appUrl(), 'content-type': 'application/json' }, body: '{}', cache: 'no-store' }).catch(() => undefined);
+  }
 }

@@ -42,6 +42,14 @@ export async function createSaveCode(sessionId: string) {
   return { code, expiresAt: new Date(rows[0].save_code_expires_at).toISOString() };
 }
 
+/** Preflight only: the claim function still checks and locks atomically. */
+export async function isSaveCodeLive(code: string) {
+  const rows = await database()`select 1 from guest_sessions
+    where save_code_hash = ${hash(code)}
+      and expires_at > now() and save_code_expires_at > now()`;
+  return rows.length > 0;
+}
+
 export type ClaimResult = 'saved' | 'invalid' | 'empty' | 'exists';
 
 export async function claimGuestData(code: string, userId: string, replace = false): Promise<ClaimResult> {

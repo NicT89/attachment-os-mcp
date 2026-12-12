@@ -7,6 +7,7 @@ Every release of the Attachment OS MCP server. The version is set in
 ## [0.5.0] - unreleased
 
 - Add reauthenticated profile viewing, export and deletion UI/API; account deletion remains operator-assisted pending provider verification.
+- Add same-origin save protection, reject expired codes before authentication, and attempt to revoke temporary provider sessions.
 - Require JWT expiry and apply no-store/no-referrer security headers to account and save routes.
 - Recover previously unmerged responsive frontend, support and reviewer pages.
 - Cap save links at original 24-hour guest expiry; clarify daily physical cleanup.
