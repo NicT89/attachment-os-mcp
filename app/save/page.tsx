@@ -1,5 +1,6 @@
 import { saveErrorMessages } from '@/lib/save-errors';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Save your report · Attachment OS' };
 
 const box = { maxWidth: 420, margin: '64px auto', padding: 24, fontFamily: 'system-ui, sans-serif', lineHeight: 1.5 } as const;
@@ -24,7 +25,7 @@ export default async function SavePage({
     return (
       <main style={box}>
         <h1>Your report is saved</h1>
-        <p>Your profile is now stored in your account. You can close this page.</p>
+        <p>Your profile is now stored in your account. You can <a href="/account">manage your saved report</a> or close this page.</p>
       </main>
     );
   }
@@ -41,7 +42,7 @@ export default async function SavePage({
   return (
     <main style={box}>
       <h1>Save your report</h1>
-      <p>Create a free account, or sign in, to keep your profile. If you don’t, it’s deleted automatically within 24 hours.</p>
+      <p>Create a free account, or sign in, to keep your profile. Unsaved guest access expires after 24 hours; expired records are removed by daily cleanup.</p>
       {error && (
         <p role="alert" style={{ color: '#b00020' }}>
           {error}
@@ -55,7 +56,7 @@ export default async function SavePage({
         </label>
         <label>
           Password
-          <input style={field} type="password" name="password" autoComplete="current-password" minLength={8} required />
+          <input style={field} type="password" name="password" autoComplete={returning ? 'current-password' : 'new-password'} minLength={8} required />
         </label>
         <fieldset style={{ border: 0, padding: 0, margin: '0 0 16px' }}>
           <label>

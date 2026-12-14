@@ -11,3 +11,7 @@ Status: proposal only; no deployment or migration authorized.
 - Test two-user isolation, expired tokens, CSRF, reauthentication, deletion retry, session revocation, and absence of sensitive logs.
 - Privacy draft reflects actual expiry: 24h default access, save-link extension and daily physical cleanup. A strict 24h deletion promise requires a separate retention redesign and verification.
 - References: https://developers.openai.com/plugins/build/auth and https://developers.openai.com/plugins/deploy/submission
+
+## 0.5.0 implementation update
+
+The account page provides per-request password reauthentication, view/export and explicit profile deletion. No browser session token is issued. The account API enforces same-origin JSON requests, rate limits, verified JWT subject and no-store responses. Entire-account deletion remains a separate release gate, as does email verification, OAuth, and provider-session revocation verification. Temporary provider sign-out is best effort. Verify in staging; do not use production credentials for tests. The original guest expiry is now fixed; daily physical cleanup is still separate from access expiry.

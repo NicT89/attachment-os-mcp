@@ -32,13 +32,15 @@ const call = async (name, args) => {
 
 let failures = 0;
 function check(label, ok, detail) {
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${ok ? '' : '  -> ' + JSON.stringify(detail)}`);
+  // Never print tool responses or credentials, including on failed assertions.
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`);
   if (!ok) failures++;
 }
 
 async function submitSave(code, email, password, mode, replace) {
   const res = await fetch(`${base}/api/save`, {
     method: 'POST',
+    headers: { origin: new URL(base).origin },
     body: new URLSearchParams({ code, email, password, mode, ...(replace ? { replace: 'yes' } : {}) }),
     redirect: 'manual',
   });
@@ -119,6 +121,31 @@ check('replace checkbox shown, sign-in preselected', page4.includes('name="repla
 check('replacing with consent saves', (await submitSave(code4, email, password, 'signin', true)).get('status') === 'saved');
 const replaced = await sql`select summary from relationship_profiles where user_id in (select id::text from neon_auth."user" where email = ${email})`;
 check('profile replaced after consent', replaced[0]?.summary === 'Second report', replaced);
+
+// A link cannot extend the guest expiry.
+const near = await call('start_guest_session', {});
+const { createHash } = await import('node:crypto');
+const nearHash = createHash('sha256').update(near.guestKey).digest('hex');
+await sql`update guest_sessions set expires_at = now() + interval '5 minutes' where key_hash = ${nearHash}`;
+const [before] = await sql`select expires_at from guest_sessions where key_hash = ${nearHash}`;
+await call('create_save_link', { guestKey: near.guestKey });
+const [after] = await sql`select expires_at, save_code_expires_at from guest_sessions where key_hash = ${nearHash}`;
+check('save links never extend guest access', +new Date(before.expires_at) === +new Date(after.expires_at) && +new Date(after.save_code_expires_at) <= +new Date(after.expires_at));
+await sql`delete from guest_sessions where key_hash = ${nearHash}`;
+
+// Saved-profile management: use the same throwaway account.
+const account = async (args, origin = new URL(base).origin) => {
+  const res = await fetch(`${base}/api/account`, { method:'POST', headers:{origin,'content-type':'application/json'}, body:JSON.stringify(args) });
+  return {status:res.status, body:await res.json(), cache:res.headers.get('cache-control')};
+};
+const denied = await account({action:'view',email,password}, 'https://example.invalid');
+check('account API rejects cross-origin requests', denied.status === 403);
+check('account deletion requires explicit confirmation', (await account({action:'delete_profile',email,password,confirmed:false})).status === 400);
+const viewed = await account({action:'view',email,password});
+check('reauthenticated account views saved report', viewed.status === 200 && viewed.body.profile?.summary === 'Second report' && viewed.cache?.includes('no-store'));
+check('account route rejects wrong password', (await account({action:'view',email,password:'wrong-password-123'})).status === 401);
+check('confirmed profile deletion works', (await account({action:'delete_profile',email,password,confirmed:true})).body.deleted === true);
+check('deleted report is no longer visible', (await account({action:'view',email,password})).body.profile === null);
 
 // Cleanup job is protected
 check('cleanup job rejects calls without the secret', (await fetch(`${base}/api/cleanup`)).status === 401);

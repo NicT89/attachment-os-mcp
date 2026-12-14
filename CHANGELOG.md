@@ -4,7 +4,20 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [0.4.0] - unreleased
+## [0.5.0] - unreleased
+
+- Add a compile-only PR verification workflow without deployment credentials.
+- Add opt-in database security tests for concurrent redemption, replacement and closure isolation; redact guest test output.
+- Add authenticated entire-account closure request queue and atomic profile deletion/save fence (migration 005); provider identity removal remains operator-assisted.
+- Extend guest integration suite for expiry cap and authenticated account access/deletion.
+- Add reauthenticated profile viewing, export and deletion UI/API; account deletion remains operator-assisted pending provider verification.
+- Add same-origin save protection, reject expired codes before authentication, and attempt to revoke temporary provider sessions.
+- Require JWT expiry and apply no-store/no-referrer security headers to account and save routes.
+- Recover previously unmerged responsive frontend, support and reviewer pages.
+- Cap save links at original 24-hour guest expiry; clarify daily physical cleanup.
+- Document separate public site and backend, and configurable support/video URLs.
+
+## [0.4.0] - merged (deployment unverified)
 
 - Draft privacy and terms pages and saved-account management proposal.
 - Document authentication review risks and launch gates.
