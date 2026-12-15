@@ -146,6 +146,15 @@ check('reauthenticated account views saved report', viewed.status === 200 && vie
 check('account route rejects wrong password', (await account({action:'view',email,password:'wrong-password-123'})).status === 401);
 check('confirmed profile deletion works', (await account({action:'delete_profile',email,password,confirmed:true})).body.deleted === true);
 check('deleted report is no longer visible', (await account({action:'view',email,password})).body.profile === null);
+check('account closure rejects wrong password', (await account({action:'request_account_deletion',email,password:'wrong-password-123',confirmed:true})).status === 401);
+check('account route limits repeated attempts per email', (await account({action:'view',email,password})).status === 429);
+await new Promise((r) => setTimeout(r, (61 - new Date().getUTCSeconds()) * 1000)); // next rate-limit window
+check('account closure request is accepted', (await account({action:'request_account_deletion',email,password,confirmed:true})).body.deletionRequested === true);
+const gClosed = await call('start_guest_session', {});
+await call('save_relationship_profile', { guestKey: gClosed.guestKey, summary: 'After closure' });
+const closedCode = new URL((await call('create_save_link', { guestKey: gClosed.guestKey })).saveUrl).searchParams.get('code');
+check('closed account cannot receive new saves', (await submitSave(closedCode, email, password, 'signin')).get('error') === 'link_invalid');
+await call('delete_relationship_profile', { guestKey: gClosed.guestKey, confirmed: true });
 
 // Cleanup job is protected
 check('cleanup job rejects calls without the secret', (await fetch(`${base}/api/cleanup`)).status === 401);
@@ -153,6 +162,8 @@ check('unknown error codes in the URL show no message', !(await (await fetch(`${
 
 // Cleanup test data
 await sql`delete from relationship_profiles where user_id in (select id::text from neon_auth."user" where email = ${email})`;
+// Remove the sign-in account itself with: neon neon-auth user delete <id> (see account-closure-runbook.md).
+await sql`delete from account_deletion_requests where user_id in (select id::text from neon_auth."user" where email = ${email})`;
 await call('delete_relationship_profile', { guestKey: g2.guestKey, confirmed: true });
 console.log(`\ntest account: ${email}`);
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

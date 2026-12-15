@@ -1,3 +1,8 @@
+> **Decision (2026-12-15, owner):** launch without OAuth and without email
+> verification. ChatGPT uses guest sessions only; saved profiles are managed on
+> the website at `/account`. If OAuth is needed later, use the Neon Auth OAuth
+> Provider plugin (Neon Console → Auth), which supports MCP servers.
+
 # Proposal: saved account management and authentication
 
 Status: proposal only; no deployment or migration authorized.
