@@ -34,9 +34,19 @@ server. New metadata does need a new ZIP with a higher plugin version.
    `db/migrations/`, and never edit a migration that has already been
    applied. Migrations must be additive (old code keeps working with them),
    so they can be applied **before** the deploy.
-4. **Test locally:** `npm run typecheck`, `npm run build`, and
-   `node scripts/guest-test.mjs http://localhost:3000`, which must report
-   ALL PASSED.
+4. **Test on staging, never on production data.** Create a disposable Neon
+   branch and run the built app against it:
+   ```sh
+   neon branches create --name staging-X-Y-Z --parent main
+   neon env pull --branch staging-X-Y-Z --file .env.staging
+   psql "$DATABASE_URL_UNPOOLED" -f db/migrations/<new>.sql   # with .env.staging loaded
+   npm run typecheck && npm run build
+   # start: load .env.staging, set APP_URL=http://localhost:3124, then npx next start -p 3124
+   node --env-file=.env.staging scripts/guest-test.mjs http://localhost:3124
+   ALLOW_STAGING_DB_TESTS=1 node --env-file=.env.staging scripts/security-db-test.mjs
+   neon branches delete staging-X-Y-Z
+   ```
+   Both must report ALL PASSED.
 5. **Owner approval.** Nic approves the pull request, the migrations and the
    deploy. Merging does not deploy, because Vercel isn't connected to GitHub.
 6. **Apply migrations** to the production database, then **deploy**

@@ -55,6 +55,14 @@ It covers two separate guests, expired and fake keys, and the save flow. It need
 `DATABASE_URL` in the environment, and it creates one throwaway
 `@example.com` account.
 
+## Neon CLI
+
+The project is linked to Neon (`neon.ts`; the `.neon` link file is git-ignored).
+Install with `npm install -g neon@latest`, sign in with `neon login`, then for
+example `neon branches list`, `neon env pull`, or
+`neon neon-auth user delete <user-id>` (account closure, see
+`docs/openai-submission/account-closure-runbook.md`).
+
 ## Neon Auth setup
 
 - Trusted domains must include `https://attachment-os.vercel.app`. The save page
@@ -71,9 +79,10 @@ It covers two separate guests, expired and fake keys, and the save flow. It need
 
 ## Environment variables
 
-Besides the Neon variables: `CRON_SECRET` (cleanup job) and
+Besides the Neon variables: `CRON_SECRET` (cleanup job),
 `OPENAI_APPS_CHALLENGE` (the token OpenAI's portal shows during domain
-verification).
+verification), `SUPPORT_EMAIL` (contact shown on the privacy, terms and support
+pages) and `REVIEW_VIDEO_URL` (reviewer recording on `/review`).
 
 ## Versions and releases
 

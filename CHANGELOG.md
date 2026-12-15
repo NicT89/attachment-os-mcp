@@ -4,7 +4,26 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [0.5.0] - unreleased
+## [0.5.1] - 2026-12-15
+
+First production deploy since 0.2.0. Ships everything in 0.3.0, 0.4.0 and 0.5.0.
+
+### Database migrations (apply before deploying)
+- `005_account_deletion_requests.sql` (from 0.5.0).
+
+### Changed
+- Privacy, terms and support pages are final, not drafts. Contact comes from
+  `SUPPORT_EMAIL`. Account removal is completed within 30 days of a request.
+- Launch decisions: no OAuth in ChatGPT (guest mode only) and no email
+  verification on sign-up.
+- Integration tests now cover account closure, the save fence after closure and
+  the per-email account rate limit (42 checks).
+
+### Added
+- Neon CLI project link (`neon.ts`, `.neon` is git-ignored). Staging tests run
+  on a disposable Neon branch; see `docs/RELEASING.md`.
+
+## [0.5.0] - merged, first deployed in 0.5.1
 
 - Add a compile-only PR verification workflow without deployment credentials.
 - Add opt-in database security tests for concurrent redemption, replacement and closure isolation; redact guest test output.
@@ -17,12 +36,12 @@ Every release of the Attachment OS MCP server. The version is set in
 - Cap save links at original 24-hour guest expiry; clarify daily physical cleanup.
 - Document separate public site and backend, and configurable support/video URLs.
 
-## [0.4.0] - merged (deployment unverified)
+## [0.4.0] - merged, first deployed in 0.5.1
 
 - Draft privacy and terms pages and saved-account management proposal.
 - Document authentication review risks and launch gates.
 
-## [0.3.0] - previously prepared (deployment unverified)
+## [0.3.0] - merged, first deployed in 0.5.1
 
 Security fixes and preparation for OpenAI plugin review (PR #1, PR #2).
 
