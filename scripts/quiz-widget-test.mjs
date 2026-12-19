@@ -47,10 +47,12 @@ async function setup(t, { scoreError = false, reportError = false } = {}) {
     assert.ok(option); option.click(); assert.equal(option.checked, true); assert.equal(action('next').disabled, false);
   };
   async function answer(values) {
-    for (const [i, value] of values.entries()) {
-      assert.equal(d.querySelector('#step-title').textContent, QUIZ_QUESTIONS[i]);
-      if (value === null) click('skip');
-      else { choose(value); click('next'); }
+    const seen=new Set();
+    for(let n=0;n<8;n++){
+      const i=QUIZ_QUESTIONS.indexOf(d.querySelector('#step-title').textContent);
+      assert.ok(i>=0&&!seen.has(i));seen.add(i);
+      if(values[i]===null)click('skip');
+      else{choose(values[i]);click('next');click('omit')}
     }
     assert.equal(d.querySelector('#step-title').textContent, 'Review your answers');
   }
@@ -65,15 +67,15 @@ test('eight clickable questions, no default selection, back, edit, private total
   assert.ok(action('back').disabled);
   assert.deepEqual(calls.map(x=>x.method), ['ui/initialize', 'ui/notifications/initialized', 'ui/notifications/size-changed']);
   assert.equal(calls[1].targetOrigin,HOST);
-  choose(2); click('next'); click('back');
+  choose(2); click('next'); click('omit'); click('back');
   assert.equal(d.querySelector('input:checked').value,'2');
   await answer([2,0,2,1,2,1,1,0]);
   assert.equal(d.querySelectorAll('.review li').length,8);
   assert.equal(d.querySelector('#progressTrack').getAttribute('aria-valuenow'),'8');
   d.querySelector('button[data-index="0"]').click();
-  choose(3); click('next');
+  choose(3); click('next'); click('omit');
   d.querySelector('button[data-index="0"]').click();
-  choose(2); click('next');
+  choose(2); click('next'); click('omit');
   assert.equal(calls.filter(x=>x.method==='tools/call'||x.method==='ui/message').length,0);
   click('score'); await tick();
   const scoring=calls.find(x=>x.method==='tools/call');
@@ -114,7 +116,7 @@ test('all-zero answers are scored, not treated as missing; restart clears answer
   await answer(Array(8).fill(0));click('score');await tick();
   assert.equal(d.querySelectorAll('.score strong')[0].textContent,'0 / 100');
   assert.equal(d.querySelectorAll('.score strong')[1].textContent,'0 / 100');
-  click('review');click('restart');
+  click('review');click('restart');click('cancel');click('restart');click('discard');
   assert.equal(d.querySelector('input:checked'),null);
   assert.equal(d.querySelector('#progressTrack').getAttribute('aria-valuenow'),'0');
 });
@@ -133,4 +135,44 @@ test('static questionnaire and radio labels match the existing skill',()=>{
   assert.deepEqual(QUIZ_OPTIONS,['Rarely or never','Sometimes','Often','Almost always']);
   assert.ok(QUIZ_HTML.includes('no right or wrong answers'));
   assert.ok(!/<script[^>]+src=|<link[^>]+href=|\bfetch\s*\(|localStorage|sessionStorage/.test(QUIZ_HTML));
+});
+
+test('frequency and context both route to different questions',async t=>{
+  async function path(value,option){
+    const {d,choose,click}=await setup(t);
+    choose(value);click('next');
+    const probe=d.querySelector('#step-title').textContent;
+    d.querySelectorAll('[data-action=context]')[option].click();
+    return [probe,d.querySelector('#step-title').textContent];
+  }
+  const low=await path(0,0),high=await path(2,0),other=await path(2,1);
+  assert.notEqual(low[0],high[0]);
+  assert.notEqual(low[1],high[1]);
+  assert.notEqual(high[1],other[1]);
+});
+
+test('all 30 days, private edits, context sharing and changed-answer invalidation',async t=>{
+ const {d,choose,click,calls}=await setup(t);
+ const type=(el,value)=>{el.value=value;el.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}))};
+ for(let n=0;n<8;n++){choose(2);click('next');click('context')}
+ click('score');await tick();
+ assert.match(d.querySelector('#manual').value,/clear check-in/);
+ type(d.querySelector('#manual'),'private guide');
+ click('plan');
+ const seen=new Set();
+ for(let w=0;w<5;w++){
+   d.querySelectorAll('[data-action=week]')[w].click();
+   for(const box of d.querySelectorAll('[data-day]')){seen.add(box.dataset.day);box.click()}
+ }
+ assert.equal(seen.size,30);
+ assert.match(d.querySelector('#count').textContent,/30 of 30/);
+ type(d.querySelector('textarea'),'private note');
+ click('result');assert.equal(d.querySelector('#manual').value,'private guide');
+ click('plan');assert.equal(d.querySelector('textarea').value,'private note');
+ click('result');assert.equal(calls.filter(c=>c.method==='ui/message').length,0);
+ click('report');await tick();
+ const msg=calls.find(c=>c.method==='ui/message').params.content[0].text;
+ assert.match(msg,/A clear check-in/);assert.doesNotMatch(msg,/private note|private guide/);
+ click('review');click('edit');choose(1);click('next');click('omit');click('score');await tick();
+ click('plan');assert.match(d.querySelector('#count').textContent,/^0 of 30/);
 });

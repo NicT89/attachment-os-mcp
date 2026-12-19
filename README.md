@@ -36,17 +36,12 @@ The AI must get the user's confirmation before replacing or deleting a profile.
 
 ### Interactive quiz
 
-When the user asks to start their reflection, call `open_attachment_quiz`.
-It links to a self-contained MCP Apps UI resource. Select an answer, navigate
-with Next/Back, or skip; review or edit all eight answers before calculating
-scores. Individual selections stay in the widget's memory until the user
-chooses **Continue to personalized report**, which sends them to the ChatGPT
-conversation for adaptive follow-ups and the report. The scoring tool receives
-only the two totals. The quiz does not save a profile or start a guest session.
-
-Clients without component support use the tool's text questionnaire; do not
-restate the questions when a component is present. See
-`docs/openai-submission/interactive-quiz.md` for the release and live test checklist.
+Call `open_attachment_quiz` on entry. The widget presents eight stable scored
+items in an adaptive order and up to eight optional contextual questions.
+View the report, edit a guide, and explore the 30-day plan without sharing
+answers. Only scores use the server (two totals). Sharing reviewed choices
+with chat is explicit. Notes and guide edits stay in the open view.
+See [the v1 acceptance checklist](docs/openai-submission/interactive-quiz.md).
 
 ## Local development
 

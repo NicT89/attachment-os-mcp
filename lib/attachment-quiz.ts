@@ -1,5 +1,5 @@
 // Single source for the quiz and its non-widget fallback. No user/session data.
-export const QUIZ_URI = 'ui://attachment-os/quiz-v1.html';
+export const QUIZ_URI = 'ui://attachment-os/reflection-1.0.0.html';
 export const QUIZ_MIME = 'text/html;profile=mcp-app';
 export const QUIZ_QUESTIONS = [
   'I worry that my partner will lose interest in me.',
@@ -31,13 +31,30 @@ export const QUIZ_HTML = String.raw`<!doctype html>
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:20px}.right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}button{border:1px solid var(--line);border-radius:12px;min-height:44px;padding:9px 15px;font:inherit;font-weight:650;background:var(--surface);color:var(--text);cursor:pointer}button.primary{background:var(--button);color:var(--button-text);border-color:var(--button)}button.ghost{background:transparent;border-color:transparent;color:var(--accent)}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.quiet{font-size:.875rem;margin-top:14px}.status{margin:12px 0;color:var(--accent);font-weight:600}.status:empty{display:none}.review{list-style:none;padding:0;margin:0;display:grid;gap:8px}.review li{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px}.review strong{display:block;font-weight:620;font-size:.93rem}.review small{font-size:.9rem;color:var(--muted)}.review button{flex:none;padding:7px 12px}.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.score{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}.score strong{display:block;font-size:1.75rem;line-height:1.2;margin:6px 0}.score .track{margin:10px 0 6px}.score .sage{background:var(--sage)}.score p{font-size:.85rem}.map{margin:16px 0;padding:14px 14px 10px;border:1px solid var(--line);background:var(--surface);border-radius:14px}.map-title{font-weight:700;font-size:.95rem}.plot{position:relative;height:158px;margin:10px 8px 26px 38px;border-left:2px solid var(--muted);border-bottom:2px solid var(--muted);background:linear-gradient(to right,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px))}.plot .dot{position:absolute;width:16px;height:16px;border:3px solid var(--surface);background:var(--accent);box-shadow:0 0 0 2px var(--accent);border-radius:50%;transform:translate(-50%,50%)}.axis{font-size:.75rem;color:var(--muted);position:absolute}.axis.ytop{top:-4px;left:-31px}.axis.ybottom{bottom:-3px;left:-17px}.axis.xzero{bottom:-23px;left:0}.axis.xmax{bottom:-23px;right:0}.axis.xlabel{bottom:-23px;left:50%;transform:translateX(-50%)}.consent{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:.9rem;line-height:1.5}
 @media(max-width:360px){main{padding:14px}.scores{grid-template-columns:1fr}.actions,.right{width:100%}.right button{flex:1}.review li{align-items:flex-start}.choice{padding:12px 10px}.choice:has(input:checked){padding:11px 9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+details{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px}
+summary{font-weight:650;cursor:pointer;padding:6px 0}
+details p,details label{display:block;margin:12px 0}
+textarea,select,.option,progress{display:block;width:100%;font:inherit;color:inherit;background:var(--surface);accent-color:var(--accent);margin:10px 0}
+textarea,select,.option{border-radius:10px;border:1px solid var(--line);padding:12px;text-align:left}
+button[aria-pressed=true],.option:hover{background:var(--accent-soft);border-color:var(--accent)}
+@media(max-width:450px){.scores{grid-template-columns:1fr}.actions button{font-size:.9rem;padding:8px}}
+[hidden]{display:none!important}
+#voice{background:transparent;border:0;padding:0;color:var(--accent);font-size:.9rem}
+#voice summary{padding:10px 0}
+progress{height:9px;border:0;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--sage)}
+#screen>h2:first-child{font-size:1.4rem}
+@media(max-width:450px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}.score{padding:10px;font-size:.86rem}.score strong{font-size:1.25rem}.score p{font-size:.76rem}}
 </style>
 </head>
 <body>
 <main id="quiz" aria-label="Attachment OS quiz">
   <div class="brand"><span>Attachment</span> OS</div>
   <h1>Relationship reflection</h1>
-  <p class="intro">Think about how you tend to feel and behave in romantic relationships. There are no right or wrong answers.</p>
+  <p class="intro">Think about your romantic relationships. There are no right or wrong answers. Follow-ups are optional.</p>
+  <details id="voice"><summary>Prefer to talk? Try ChatGPT Live</summary>
+    <p>If Live is available, start it in this chat and say “Start Attachment OS by voice.” Your unshared choices here stay in this view. To discuss these results by voice, finish here and choose Share answers with ChatGPT first.</p></details>
   <div id="progress" class="progress-label"></div>
   <div id="progressTrack" class="track" role="progressbar" aria-label="Questionnaire progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progressFill" class="fill" style="width:0%"></div></div>
   <div id="screen"></div>
@@ -52,168 +69,973 @@ const OPTIONS = ${JSON.stringify(QUIZ_OPTIONS)};
 const $ = id => document.getElementById(id);
 const screen = $('screen'), status = $('status');
 const state = { answers: Array(8).fill(undefined), index: 0, page: 'quiz', editing: false, busy: false, scores: null, source: '', sent: false };
-function setStatus(message) { status.textContent = message; }
-function processed() { return state.answers.filter(value => value !== undefined).length; }
+function setStatus(message) {
+  status.textContent = message;
+}
+function processed() {
+  return state.answers.filter((value) => value !== undefined).length;
+}
 function total(parity) {
   const scale = state.answers.filter((_, index) => index % 2 === parity);
-  return scale.some(value => value === null || value === undefined) ? null : scale.reduce((sum, value) => sum + value, 0);
+  return scale.some((value) => value === null || value === undefined)
+    ? null
+    : scale.reduce((sum, value) => sum + value, 0);
 }
-function totals() { return { anxietyTotal: total(0), avoidanceTotal: total(1) }; }
-function normalized(value) { return value === null ? null : Math.round(value / 12 * 1000) / 10; }
-function label(value) { return value === null ? 'Skipped' : value === undefined ? 'Not answered' : OPTIONS[value]; }
+function totals() {
+  return { anxietyTotal: total(0), avoidanceTotal: total(1) };
+}
+function normalized(value) {
+  return value === null ? null : Math.round((value / 12) * 1000) / 10;
+}
+function label(value) {
+  return value === null ? 'Skipped' : value === undefined ? 'Not answered' : OPTIONS[value];
+}
 function progress() {
-  $('progress').textContent = state.page === 'quiz' ? 'Question ' + (state.index + 1) + ' of 8 · ' + processed() + ' completed' : processed() + ' of 8 completed';
+  $('progress').textContent = ['quiz', 'probe'].includes(state.page)
+    ? (state.page === 'probe' ? 'Optional follow-up ' : 'Question ') +
+      (route.indexOf(state.index) + 1) +
+      ' of 8 · ' +
+      processed() +
+      ' completed'
+    : processed() + ' of 8 completed';
   $('progressTrack').setAttribute('aria-valuenow', String(processed()));
-  $('progressFill').style.width = (processed() / 8 * 100) + '%';
+  $('progressFill').style.width = (processed() / 8) * 100 + '%';
 }
 function button(action, text, className = '', disabled = false) {
-  return '<button type="button" data-action="' + action + '" class="' + className + '"' + (disabled ? ' disabled' : '') + '>' + text + '</button>';
+  return (
+    '<button type="button" data-action="' +
+    action +
+    '" class="' +
+    className +
+    '"' +
+    (disabled ? ' disabled' : '') +
+    '>' +
+    text +
+    '</button>'
+  );
 }
 function scoreCard(title, value, color) {
-  return '<div class="score"><div>' + title + '</div><strong>' + (value === null ? 'Incomplete' : Math.round(value) + ' / 100') + '</strong>' +
-    (value === null ? '<p>A skipped item means this scale cannot be scored.</p>' : '<div class="track" aria-hidden="true"><div class="fill '+color+'" style="width:'+value+'%"></div></div><p>Normalized responses, not a percentile.</p>') + '</div>';
+  return (
+    '<div class="score"><div>' +
+    title +
+    '</div><strong>' +
+    (value === null ? 'Incomplete' : Math.round(value) + ' / 100') +
+    '</strong>' +
+    (value === null
+      ? '<p>A skipped item means this scale cannot be scored.</p>'
+      : '<div class="track" aria-hidden="true"><div class="fill ' +
+        color +
+        '" style="width:' +
+        value +
+        '%"></div></div><p>Normalized responses, not a percentile.</p>') +
+    '</div>'
+  );
 }
 function scoreMap(a, v) {
-  if (a === null || v === null) return '<p class="quiet">Both complete scales are needed to show the attachment map. No attachment category is assigned.</p>';
+  if (a === null || v === null)
+    return '<p class="quiet">Both complete scales are needed to show the attachment map. No attachment category is assigned.</p>';
   // Dot coordinates use the normalized scores; origin is bottom-left.
-  return '<div class="map"><div class="map-title">Attachment map · Anxiety (vertical)</div><div class="plot" role="img" aria-label="Attachment anxiety '+Math.round(a)+' out of 100; attachment avoidance '+Math.round(v)+' out of 100"><span class="axis ytop">100</span><span class="axis ybottom">0</span><span class="axis xzero">0</span><span class="axis xmax">100</span><span class="axis xlabel">Avoidance</span><span class="dot" style="left:'+v+'%;bottom:'+a+'%"></span></div></div>';
+  return (
+    '<div class="map"><div class="map-title">Attachment map · Anxiety (vertical)</div><div class="plot" role="img" aria-label="Attachment anxiety ' +
+    Math.round(a) +
+    ' out of 100; attachment avoidance ' +
+    Math.round(v) +
+    ' out of 100"><span class="axis ytop">100</span><span class="axis ybottom">0</span><span class="axis xzero">0</span><span class="axis xmax">100</span><span class="axis xlabel">Avoidance</span><span class="dot" style="left:' +
+    v +
+    '%;bottom:' +
+    a +
+    '%"></span></div></div>'
+  );
+}
+function transitionText(q) {
+  const previous = route[route.indexOf(q) - 1];
+  const choice = previous === undefined ? null : selectedContext(previous);
+  if (!choice || state.editing) return '';
+  return (
+    '<p class="quiet">You chose “' + choice[0] + '”. Next, consider ' + topics[q][0].toLowerCase() + '.</p>'
+  );
 }
 function render(focus = true) {
   progress();
+  const reading = ['plan', 'result'].includes(state.page);
+  document.querySelector('.intro').hidden = state.page !== 'quiz' || state.index !== 0;
+  $('voice').hidden = state.page !== 'quiz';
+  $('progress').hidden = reading;
+  $('progressTrack').hidden = reading;
+  document.querySelector('h1').hidden = reading;
   if (state.page === 'quiz') {
-    const q = state.index, selected = state.answers[q];
-    screen.innerHTML = '<h2 id="step-title" tabindex="-1">' + QUESTIONS[q] + '</h2><fieldset class="choices" aria-labelledby="step-title">' +
-      OPTIONS.map((option, i) => '<label class="choice"><input type="radio" name="answer" value="' + i + '"' + (i === selected ? ' checked' : '') + '><span>' + option + '</span></label>').join('') +
-      '</fieldset>' + (selected === null ? '<p class="quiet">This question is currently skipped. Choose an answer to change it.</p>' : '') +
-      '<div class="actions">' + button('back',state.editing?'Review':'Back','',q===0&&!state.editing) + '<div class="right">' + button('skip','Skip','ghost') + '<button type="button" id="next" class="primary" data-action="next"' + (selected === undefined||selected === null?' disabled':'') + '>' + (q === 7 || state.editing ? 'Review answers' : 'Next') + '</button></div></div>';
+    const q = state.index,
+      selected = state.answers[q];
+    screen.innerHTML =
+      transitionText(q) +
+      '<h2 id="step-title" tabindex="-1">' +
+      QUESTIONS[q] +
+      '</h2><fieldset class="choices" aria-labelledby="step-title">' +
+      OPTIONS.map(
+        (option, i) =>
+          '<label class="choice"><input type="radio" name="answer" value="' +
+          i +
+          '"' +
+          (i === selected ? ' checked' : '') +
+          '><span>' +
+          option +
+          '</span></label>',
+      ).join('') +
+      '</fieldset>' +
+      (selected === null
+        ? '<p class="quiet">This question is currently skipped. Choose an answer to change it.</p>'
+        : '') +
+      '<div class="actions">' +
+      button('back', state.editing ? 'Review' : 'Back', '', q === 0 && !state.editing) +
+      '<div class="right">' +
+      button('skip', 'Skip', 'ghost') +
+      '<button type="button" id="next" class="primary" data-action="next"' +
+      (selected === undefined || selected === null ? ' disabled' : '') +
+      '>' +
+      'Next' +
+      '</button></div></div>';
+  } else if (state.page === 'probe') {
+    screen.innerHTML = followup();
+  } else if (state.page === 'plan') {
+    screen.innerHTML = planBody();
+    screen.querySelectorAll('[data-note]').forEach((t) => (t.value = notes[t.dataset.note]));
+  } else if (state.page === 'confirm') {
+    screen.innerHTML =
+      '<h2 id="step-title" tabindex="-1">Clear all answers, guide edits and plan progress?</h2><div class="actions">' +
+      button('cancel', 'Keep answers') +
+      button('discard', 'Clear and restart', 'primary') +
+      '</div>';
   } else if (state.page === 'review') {
-    screen.innerHTML = '<h2 id="step-title" tabindex="-1">Review your answers</h2><p>Change any answer before calculating your results. Skipped items remain unscored.</p><ol class="review">' +
-      QUESTIONS.map((question,i)=>'<li><div><strong>'+(i+1)+'. '+question+'</strong><small>'+label(state.answers[i])+'</small></div><button type="button" data-action="edit" data-index="'+i+'" aria-label="Edit question '+(i+1)+'">Edit</button></li>').join('') +
-      '</ol><div class="actions">'+button('restart','Restart quiz','ghost',state.busy)+button('score',state.busy?'Calculating…':'Calculate results','primary',state.busy||processed()!==8)+'</div><p class="quiet">Calculating results sends only the two questionnaire totals to Attachment OS, not individual answers.</p>';
+    screen.innerHTML =
+      '<h2 id="step-title" tabindex="-1">Review your answers</h2><p>Editing answers clears plan progress and guide edits. Skipped items remain unscored.</p><ol class="review">' +
+      route
+        .map(
+          (i, n) =>
+            '<li><div><strong>' +
+            (n + 1) +
+            '. ' +
+            QUESTIONS[i] +
+            '</strong><small>' +
+            label(state.answers[i]) +
+            (selectedContext(i) ? ' · ' + selectedContext(i)[0] : '') +
+            '</small></div><button type="button" data-action="edit" data-index="' +
+            i +
+            '" aria-label="Edit question ' +
+            (n + 1) +
+            '">Edit</button></li>',
+        )
+        .join('') +
+      '</ol><div class="actions">' +
+      button('restart', 'Restart quiz', 'ghost', state.busy) +
+      button(
+        'score',
+        state.busy ? 'Calculating…' : 'Calculate results',
+        'primary',
+        state.busy || processed() !== 8,
+      ) +
+      '</div><p class="quiet">Calculating results sends only the two questionnaire totals to Attachment OS, not individual answers.</p>';
   } else {
-    const {anxiety:a,avoidance:v}=state.scores;
-    screen.innerHTML = '<h2 id="step-title" tabindex="-1">Your attachment reflection</h2><p>'+(state.source==='local'?'Calculated locally in the quiz because the scoring service could not be confirmed.':'Scores calculated from the eight self-reported responses.')+'</p><div class="scores">'+scoreCard('Attachment anxiety',a,'')+scoreCard('Attachment avoidance',v,'sage')+'</div>'+scoreMap(a,v)+
-      '<p class="quiet">Scores describe responses, not diagnoses, probabilities or validated clinical measures.</p><p class="consent">Continue to the personalized report to share your selected answers (including skips) and scores with this ChatGPT conversation. ChatGPT conversation history is separate. Saving a profile is a separate optional step.</p><div class="actions">'+button('review','Review answers','ghost',state.busy)+button('report',state.sent?'Report requested':state.busy?'Requesting…':'Continue to personalized report','primary',state.busy||state.sent)+'</div>';
+    const { anxiety: a, avoidance: v } = state.scores;
+    screen.innerHTML = reportBody(a, v);
+    $('manual').value =
+      manual ??
+      highlights()
+        .map(
+          (i) =>
+            'When it comes to ' +
+            topics[i][0].toLowerCase() +
+            ', I prefer ' +
+            selectedContext(i)[0].toLowerCase() +
+            '.',
+        )
+        .join('\n');
+    screen.querySelectorAll('button').forEach((b) => {
+      if (state.busy) b.disabled = true;
+    });
   }
   if (focus) $('step-title')?.focus();
   reportSize();
 }
+// The index identifies a scored item, never its display position.
+// Each topic has two contextual prompts and three responses with a practice.
+const topics = [
+  [
+    'Interest',
+    'When contact slows down, what helps you feel connected?',
+    'When interest feels uncertain, what would help most?',
+    ['A clear check-in', 'Ask for one realistic check-in time.', 'Could we pick a time to catch up?'],
+    ['Time to settle', 'Pause before interpreting a delay.', 'I need a moment to sort out what I’m feeling.'],
+    [
+      'A familiar routine',
+      'Choose a predictable moment to reconnect.',
+      'Can we have a short call after dinner?',
+    ],
+  ],
+  [
+    'Support',
+    'How do you like to receive help?',
+    'What would make relying on someone feel easier?',
+    [
+      'Practical help',
+      'Ask for one specific, manageable favor.',
+      'Could you take one task off my plate today?',
+    ],
+    [
+      'Someone listening',
+      'Explain whether you want advice or company.',
+      'Would you listen for a minute before we solve it?',
+    ],
+    [
+      'Room to choose',
+      'Agree on the kind of help you want.',
+      'Can I think about what would help and get back to you?',
+    ],
+  ],
+  [
+    'Reassurance',
+    'Which sign of care stands out to you?',
+    'When doubt comes up, what reassurance feels meaningful?',
+    ['Words', 'Name a phrase you find reassuring.', 'Hearing what you appreciate about us helps me.'],
+    ['Actions', 'Notice one concrete act of care.', 'Following through on plans matters to me.'],
+    ['Shared time', 'Suggest a short activity together.', 'Could we take a walk together this week?'],
+  ],
+  [
+    'Closeness',
+    'What keeps closeness comfortable?',
+    'When closeness feels intense, what would help?',
+    ['A slower pace', 'Name a pace that feels manageable.', 'Can we take this one step at a time?'],
+    [
+      'Time apart',
+      'Pair a break with a return time.',
+      'I’d like an hour alone and then a chance to reconnect.',
+    ],
+    [
+      'A conversation',
+      'Check what closeness means to each of you.',
+      'What feels like enough time together for you?',
+    ],
+  ],
+  [
+    'Change',
+    'How do you make sense of a change in plans?',
+    'What grounds you when someone seems different?',
+    [
+      'Asking directly',
+      'Check an assumption with a neutral question.',
+      'I noticed a change in plans. What happened?',
+    ],
+    [
+      'Checking the facts',
+      'List what you observed separately from what you inferred.',
+      'I may be misreading this. Can we check?',
+    ],
+    [
+      'Taking a pause',
+      'Give yourself a few minutes before responding.',
+      'Let me gather my thoughts before we talk.',
+    ],
+  ],
+  [
+    'Independence',
+    'What helps you work through a hard day?',
+    'What would make sharing a problem feel useful?',
+    [
+      'Thinking alone first',
+      'Set a time to revisit the issue.',
+      'I process best on my own first. Can we talk later?',
+    ],
+    [
+      'Solving it together',
+      'Invite one idea without giving up your choice.',
+      'Could we brainstorm a couple of options?',
+    ],
+    [
+      'Quiet company',
+      'Ask for presence without problem solving.',
+      'Would you sit with me for a few minutes?',
+    ],
+  ],
+  [
+    'Continuity',
+    'What helps you reconnect after a disagreement?',
+    'What helps when a disagreement feels like a possible ending?',
+    [
+      'A repair attempt',
+      'Describe one thing you would like to repair.',
+      'Can we try that conversation again?',
+    ],
+    [
+      'Clarity about commitment',
+      'Ask what each person wants going forward.',
+      'What would you like our next step to be?',
+    ],
+    [
+      'A planned return',
+      'Choose a time to resume a hard conversation.',
+      'Can we return to this tomorrow morning?',
+    ],
+  ],
+  [
+    'Disclosure',
+    'How do you prefer to share tender feelings?',
+    'What makes opening up feel safer?',
+    ['Writing first', 'Draft a short note without sending it.', 'I wrote down something I’d like to share.'],
+    [
+      'Small steps',
+      'Share one feeling with someone you trust, if safe.',
+      'I want to share a little and pause there.',
+    ],
+    [
+      'Privacy',
+      'Choose a boundary around personal details.',
+      'I’m comfortable naming the feeling without going into the details.',
+    ],
+  ],
+];
+let route,
+  context,
+  week,
+  done,
+  notes,
+  partner,
+  manual,
+  revision = 0;
+function fresh() {
+  route = [0];
+  context = Array(8);
+  week = 0;
+  done = new Set();
+  notes = Array(30).fill('');
+  manual = null;
+  partner = 0;
+  revision++;
+}
+fresh();
+function promptFor(i) {
+  const value = state.answers[i];
+  const lead =
+    value === 3 ? 'You chose “Almost always”. ' : value === 0 ? 'You chose “Rarely or never”. ' : '';
+  return lead + topics[i][value >= 2 ? 2 : 1];
+}
+function selectedContext(i) {
+  return topics[i][3 + context[i]];
+}
+function nextTopic(i) {
+  // Follow a related need or contrast it with the other scale. Prefer
+  // uncovered themes. Ties vary with the history, without changing scoring.
+  const related = [
+    [2, 6, 4],
+    [5, 7, 3],
+    [0, 4, 6],
+    [7, 1, 5],
+    [0, 6, 2],
+    [1, 3, 7],
+    [4, 2, 0],
+    [3, 5, 1],
+  ];
+  const alternate = [
+    [1, 3, 7, 5],
+    [0, 4, 2, 6],
+  ];
+  const pick = context[i],
+    value = state.answers[i];
+  const same = value >= 2;
+  const primary = same ? related[i] : alternate[i % 2];
+  const rest = same ? alternate[i % 2] : related[i];
+  // Each contextual choice points to a specific related theme (stable IDs).
+  const links = [
+    [2, 5, 4],
+    [5, 7, 3],
+    [0, 4, 3],
+    [1, 5, 7],
+    [2, 0, 5],
+    [3, 1, 7],
+    [4, 0, 3],
+    [5, 3, 1],
+  ];
+  if (pick != null && !route.includes(links[i][pick]) && value >= 2) return links[i][pick];
+  const shift = (pick ?? 0) % primary.length;
+  return [...primary.slice(shift), ...primary.slice(0, shift), ...rest].find((n) => !route.includes(n));
+}
+function go(page) {
+  state.page = page;
+  setStatus('');
+  render();
+}
+function followup() {
+  const i = state.index;
+  return (
+    '<h2 id="step-title" tabindex="-1">' +
+    promptFor(i) +
+    '</h2><p>Choose what fits best. This adds context without changing your scores.</p>' +
+    topics[i]
+      .slice(3)
+      .map(
+        (a, n) =>
+          '<button class="option" data-action="context" data-index="' +
+          n +
+          '" aria-pressed="' +
+          (context[i] === n) +
+          '">' +
+          a[0] +
+          '</button>',
+      )
+      .join('') +
+    '<div class="actions">' +
+    button('previous', 'Back') +
+    button('omit', 'Skip this follow-up', 'ghost') +
+    '</div>'
+  );
+}
 function advance() {
-  if (state.editing || state.index === 7) { state.page = 'review'; state.editing = false; }
-  else state.index++;
-  setStatus(''); render();
+  const i = state.index;
+  if (state.answers[i] != null) return go('probe');
+  finishTopic(null);
 }
+function finishTopic(answer) {
+  const i = state.index;
+  if (context[i] !== answer) {
+    context[i] = answer;
+    invalidate();
+  }
+  if (state.editing || processed() === 8) {
+    state.editing = false;
+    return go('review');
+  }
+  state.index = nextTopic(i);
+  route.push(state.index);
+  go('quiz');
+}
+function invalidate() {
+  state.sent = false;
+  state.scores = null;
+  manual = null;
+  partner = 0;
+  done.clear();
+  notes.fill('');
+  week = 0;
+}
+function panel(title, body, open = false) {
+  return '<details ' + (open ? 'open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
+}
+function highlights() {
+  return route.filter((i) => selectedContext(i)).sort((a, b) => state.answers[b] - state.answers[a]);
+}
+function practice(n) {
+  const ids = highlights();
+  if (!ids.length)
+    return [
+      'Your choice',
+      'Name one need or boundary you want to understand.',
+      'Can we talk about what feels comfortable for each of us?',
+    ];
+  return selectedContext(ids[n % ids.length]);
+}
+const dynamics = [
+  [
+    'Consistent contact',
+    'Predictable routines can make it easier to speak up. Check that calm signals agreement for both of you.',
+  ],
+  ['Frequent reassurance', 'Agree on a reasonable check-in and what to do if a reply is delayed.'],
+  ['More independence', 'Make room for time apart and choose a specific time to reconnect.'],
+  [
+    'Changing needs for closeness',
+    'Ask before moving closer or taking space. Agree on how to repair a missed signal.',
+  ],
+];
+function reflection(a, v) {
+  if (a == null || v == null)
+    return 'At least one scale is incomplete. Explore the answers below without assigning a pattern.';
+  if (Math.abs(a - 50) < 9 || Math.abs(v - 50) < 9)
+    return 'One or both scores sit near the midpoint. Look for situations where your needs change before choosing a label.';
+  return a > 50
+    ? v > 50
+      ? 'You reported both worry and distance. Notice when you want connection but also need space.'
+      : 'Your answers lean toward seeking reassurance. Notice what makes uncertainty easier to manage.'
+    : v > 50
+      ? 'You reported more distance than worry. Explore when independence helps and when support might be welcome.'
+      : 'You reported relatively little worry or distance. Consider what makes closeness and autonomy work together for you.';
+}
+function reportBody(a, v) {
+  const ids = highlights(),
+    first = practice(0);
+  const examples = ids
+    .map(
+      (i) =>
+        '<p><b>' + topics[i][0] + ' · ' + selectedContext(i)[0] + '</b><br>' + selectedContext(i)[1] + '</p>',
+    )
+    .join('');
+  const common = state.answers.map((x, i) => '<p>' + QUESTIONS[i] + ' <b>' + label(x) + '</b></p>').join('');
+  const conflict = [
+    [0, 2, 4, 6].some((i) => state.answers[i] >= 2),
+    [1, 3, 5, 7].some((i) => state.answers[i] >= 2),
+  ].every(Boolean);
+  return (
+    '<h2 id="step-title" tabindex="-1">Your relationship report</h2><p>' +
+    reflection(a, v) +
+    '</p>' +
+    '<div class="scores">' +
+    scoreCard('Attachment anxiety', a, '') +
+    scoreCard('Attachment avoidance', v, 'sage') +
+    '</div>' +
+    '<p class="quiet">' +
+    (state.source === 'local'
+      ? 'Calculated locally. The scoring service could not be confirmed.'
+      : 'Scores calculated from your core responses.') +
+    ' These are informal scores, not clinical measures.</p>' +
+    button('plan', 'Open my 30-day plan', 'primary') +
+    panel('Explore your attachment map', scoreMap(a, v), true) +
+    panel('Your eight core responses', common) +
+    panel(
+      'Your needs and strengths',
+      examples || '<p>No follow-up preferences selected. You can add context in review.</p>',
+      true,
+    ) +
+    panel(
+      'A pattern to explore',
+      '<p>' +
+        (conflict
+          ? 'You sometimes report both worry and a wish for space. Do they happen in the same situation?'
+          : 'Think of a recent change in connection. What did you notice, assume and do next?') +
+        '</p><p>Try this next time. ' +
+        first[1] +
+        '</p>',
+    ) +
+    panel(
+      'Communication scripts',
+      Array.from(
+        { length: Math.min(3, Math.max(1, ids.length)) },
+        (_, n) => '<p>“' + practice(n)[2] + '”</p>',
+      ).join(''),
+    ) +
+    panel(
+      'Explore relationship dynamics',
+      '<p>Choose a partner preference to explore. Compatibility depends on both people.</p><select id="partner" aria-label="Partner preference">' +
+        dynamics
+          .map(
+            ([name], n) =>
+              '<option value="' + n + '" ' + (partner === n ? 'selected' : '') + '>' + name + '</option>',
+          )
+          .join('') +
+        '</select><p id="dynamic">' +
+        dynamics[partner][1] +
+        ' ' +
+        first[2] +
+        '</p>',
+    ) +
+    panel(
+      'Edit your relationship guide',
+      '<label>Draft for your own use<textarea id="manual" rows="5"></textarea></label><small>Private to this open view. Edits and plan notes are excluded from sharing.</small>',
+    ) +
+    '<div class="actions">' +
+    button('review', 'Review answers') +
+    '</div>' +
+    '<p class="consent">Optional · Share your answers, follow-up choices and scores with this ChatGPT conversation for a deeper report. Chat history is separate. No profile is saved.</p>' +
+    button(
+      'report',
+      state.sent ? 'Shared with ChatGPT' : state.busy ? 'Sharing…' : 'Share answers with ChatGPT',
+      'ghost',
+      state.busy || state.sent,
+    )
+  );
+}
+const weeks = [
+  [
+    'Notice patterns',
+    'Recall a moment of connection.',
+    'Notice a shift in your mood.',
+    'Separate an observation from a guess.',
+    'Name a feeling in one word.',
+    'Notice a need you met independently.',
+    'Recall a time support felt easy.',
+    'What signals did you notice this week?',
+  ],
+  [
+    'Find steadiness',
+    'Try a short pause before replying.',
+    'Notice what helps you feel grounded.',
+    'Practice asking for a break.',
+    'Choose a realistic time to reconnect.',
+    'Identify a boundary you want to keep.',
+    'Notice how rest changes your response.',
+    'Which pause helped you most?',
+  ],
+  [
+    'Speak clearly',
+    'Draft a request in your own words.',
+    'Practice a gentle opening.',
+    'Ask what kind of support someone wants.',
+    'Name one thing you appreciate.',
+    'Rehearse saying no respectfully.',
+    'Try a small request if it feels safe.',
+    'Which words felt natural?',
+  ],
+  [
+    'Build connection',
+    'Plan a low-pressure check-in.',
+    'Listen and reflect back one point.',
+    'Ask about a shared routine.',
+    'Practice repairing a misunderstanding.',
+    'Make space for an independent activity.',
+    'Revisit a boundary together if safe.',
+    'Which practice would you repeat?',
+  ],
+  ['Look ahead', 'Compare your first note with today.', 'Choose one practice for next month.'],
+];
+function planBody() {
+  return (
+    '<h2 id="step-title" tabindex="-1">Your 30-day plan</h2><p id="count">' +
+    done.size +
+    ' of 30 days complete</p><progress max="30" value="' +
+    done.size +
+    '" aria-label="Days completed"></progress><p class="quiet">Keep this view open. Notes and checkmarks clear on reload, restart or changes to your answers.</p><div class="actions">' +
+    weeks
+      .map(
+        (w, n) =>
+          '<button data-action="week" data-index="' +
+          n +
+          '" aria-pressed="' +
+          (n === week) +
+          '">' +
+          (n === 4 ? '29–30' : 'Week ' + (n + 1)) +
+          '</button>',
+      )
+      .join('') +
+    '</div><h2>' +
+    weeks[week][0] +
+    '</h2>' +
+    weeks[week]
+      .slice(1)
+      .map((task, n) => {
+        const day = week * 7 + n,
+          tip = practice(day);
+        return panel(
+          'Day ' + (day + 1) + ' · ' + task,
+          '<p>' +
+            (week === 2 ? 'Rehearse “' + tip[2] + '”' : tip[1]) +
+            '</p><label>What did you notice?<textarea rows="2" data-note="' +
+            day +
+            '"></textarea></label><label class="choice"><input type="checkbox" data-day="' +
+            day +
+            '" ' +
+            (done.has(day) ? 'checked' : '') +
+            '>Completed</label>',
+          n === 0,
+        );
+      })
+      .join('') +
+    '<div class="actions">' +
+    button('result', 'Back to report') +
+    (week < 4 ? button('later', 'Next section', 'primary') : '') +
+    '</div>'
+  );
+}
+screen.addEventListener('input', ({ target: t }) => {
+  if (t.id === 'manual') manual = t.value;
+  if (t.dataset.note !== undefined) notes[Number(t.dataset.note)] = t.value;
+});
+screen.addEventListener('change', ({ target: t }) => {
+  if (t.id === 'partner') {
+    partner = Number(t.value);
+    $('dynamic').textContent = dynamics[partner][1] + ' ' + practice(0)[2];
+  }
+  if (t.dataset.day !== undefined) {
+    const day = Number(t.dataset.day);
+    if (t.checked) done.add(day);
+    else done.delete(day);
+    $('count').textContent = done.size + ' of 30 days complete';
+    screen.querySelector('progress').value = done.size;
+  }
+});
 function reset() {
-  Object.assign(state,{answers:Array(8).fill(undefined),index:0,page:'quiz',editing:false,busy:false,scores:null,source:'',sent:false});
-  setStatus('');render();
+  fresh();
+  Object.assign(state, {
+    answers: Array(8).fill(undefined),
+    index: 0,
+    page: 'quiz',
+    editing: false,
+    busy: false,
+    scores: null,
+    source: '',
+    sent: false,
+  });
+  setStatus('');
+  render();
 }
-screen.addEventListener('change', event => {
-  if (state.busy || state.page!=='quiz' || event.target.name!=='answer') return;
-  const value=Number(event.target.value);
-  if (!Number.isInteger(value)||value<0||value>3) return;
-  state.answers[state.index]=value; $('next').disabled=false; progress(); setStatus('');
+screen.addEventListener('change', (event) => {
+  if (state.busy || state.page !== 'quiz' || event.target.name !== 'answer') return;
+  const value = Number(event.target.value);
+  if (!Number.isInteger(value) || value < 0 || value > 3) return;
+  if (state.answers[state.index] !== value) {
+    context[state.index] = undefined;
+    invalidate();
+  }
+  state.answers[state.index] = value;
+  $('next').disabled = false;
+  progress();
+  setStatus('');
 });
 // The bridge follows MCP Apps JSON-RPC with ChatGPT's older API as a fallback
 // only if initialization fails. No sensitive information is sent on mount.
-let rpcId=0, hostOrigin, bridgeMode='none', lastSize='';
-const pending=new Map();
-function notify(method,params) {
-  window.parent.postMessage({jsonrpc:'2.0',method,params}, hostOrigin&&hostOrigin!=='null'?hostOrigin:'*');
+let rpcId = 0,
+  hostOrigin,
+  bridgeMode = 'none',
+  lastSize = '';
+const pending = new Map();
+function notify(method, params) {
+  window.parent.postMessage(
+    { jsonrpc: '2.0', method, params },
+    hostOrigin && hostOrigin !== 'null' ? hostOrigin : '*',
+  );
 }
-function rpc(method,params,timeout=15000) {
-  return new Promise((resolve,reject)=>{
-    if(window.parent===window) { reject(new Error('No host'));return; }
-    const id=++rpcId;
-    const timer=setTimeout(()=>{pending.delete(id);reject(new Error('Host did not confirm the request'));},timeout);
-    pending.set(id,{resolve,reject,timer,method});
-    window.parent.postMessage({jsonrpc:'2.0',id,method,params},hostOrigin&&hostOrigin!=='null'?hostOrigin:'*');
+function rpc(method, params, timeout = 15000) {
+  return new Promise((resolve, reject) => {
+    if (window.parent === window) {
+      reject(new Error('No host'));
+      return;
+    }
+    const id = ++rpcId;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Host did not confirm the request'));
+    }, timeout);
+    pending.set(id, { resolve, reject, timer, method });
+    window.parent.postMessage(
+      { jsonrpc: '2.0', id, method, params },
+      hostOrigin && hostOrigin !== 'null' ? hostOrigin : '*',
+    );
   });
 }
-window.addEventListener('message',event=>{
-  if(event.source!==window.parent || (hostOrigin!==undefined && event.origin!==hostOrigin)) return;
-  const m=event.data;
-  if(!m || m.jsonrpc!=='2.0')return;
-  if(m.method==='ui/resource-teardown'&&Number.isInteger(m.id)) {
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || (hostOrigin !== undefined && event.origin !== hostOrigin)) return;
+  const m = event.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+  if (m.method === 'ui/resource-teardown' && Number.isInteger(m.id)) {
     // Nothing to persist; stop holding any responses when the host tears down.
-    reset();window.parent.postMessage({jsonrpc:'2.0',id:m.id,result:{}},hostOrigin&&hostOrigin!=='null'?hostOrigin:'*');return;
+    reset();
+    window.parent.postMessage(
+      { jsonrpc: '2.0', id: m.id, result: {} },
+      hostOrigin && hostOrigin !== 'null' ? hostOrigin : '*',
+    );
+    return;
   }
-  if(!Number.isInteger(m.id)||!pending.has(m.id))return;
-  const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
-  if(m.error){p.reject(new Error('Host rejected the request'));return;}
-  if(!Object.prototype.hasOwnProperty.call(m,'result')){p.reject(new Error('Invalid host response'));return;}
-  if(p.method==='ui/initialize')hostOrigin=event.origin;
+  if (!Number.isInteger(m.id) || !pending.has(m.id)) return;
+  const p = pending.get(m.id);
+  pending.delete(m.id);
+  clearTimeout(p.timer);
+  if (m.error) {
+    p.reject(new Error('Host rejected the request'));
+    return;
+  }
+  if (!Object.prototype.hasOwnProperty.call(m, 'result')) {
+    p.reject(new Error('Invalid host response'));
+    return;
+  }
+  if (p.method === 'ui/initialize') hostOrigin = event.origin;
   p.resolve(m.result);
 });
-const bridgeReady=(async()=>{
+const bridgeReady = (async () => {
   try {
-    await rpc('ui/initialize',{appInfo:{name:'attachment-os-quiz',version:'1.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'},6000);
-    bridgeMode='mcp';notify('ui/notifications/initialized',{});reportSize();
+    await rpc(
+      'ui/initialize',
+      {
+        appInfo: { name: 'attachment-os-quiz', version: '1.0.0' },
+        appCapabilities: {},
+        protocolVersion: '2026-01-26',
+      },
+      6000,
+    );
+    bridgeMode = 'mcp';
+    notify('ui/notifications/initialized', {});
+    reportSize();
   } catch {
-    if(typeof window.openai?.callTool==='function'||typeof window.openai?.sendFollowUpMessage==='function')bridgeMode='legacy';
+    if (
+      typeof window.openai?.callTool === 'function' ||
+      typeof window.openai?.sendFollowUpMessage === 'function'
+    )
+      bridgeMode = 'legacy';
   }
   return bridgeMode;
 })();
 function reportSize() {
-  const body=$('quiz');if(!body||bridgeMode==='none')return;
-  const box=body.getBoundingClientRect(),height=Math.ceil(box.height),width=Math.ceil(box.width);
-  const key=width+'x'+height;if(key===lastSize)return;lastSize=key;
-  if(bridgeMode==='mcp')notify('ui/notifications/size-changed',{width,height});
-  else if(typeof window.openai?.notifyIntrinsicHeight==='function')window.openai.notifyIntrinsicHeight(height);
+  const body = $('quiz');
+  if (!body || bridgeMode === 'none') return;
+  const box = body.getBoundingClientRect(),
+    height = Math.ceil(box.height),
+    width = Math.ceil(box.width);
+  const key = width + 'x' + height;
+  if (key === lastSize) return;
+  lastSize = key;
+  if (bridgeMode === 'mcp') notify('ui/notifications/size-changed', { width, height });
+  else if (typeof window.openai?.notifyIntrinsicHeight === 'function')
+    window.openai.notifyIntrinsicHeight(height);
 }
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(reportSize).observe($('quiz'));
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(reportSize).observe($('quiz'));
 async function score() {
-  if(state.busy||processed()!==8)return;
-  state.busy=true;setStatus('');render(false);
-  const args=totals();
-  const local={anxiety:normalized(args.anxietyTotal),avoidance:normalized(args.avoidanceTotal)};
-  try{
-    const mode=await bridgeReady;
-    const response=mode==='mcp'?await rpc('tools/call',{name:'score_attachment_reflection',arguments:args}):mode==='legacy'&&typeof window.openai?.callTool==='function'?await window.openai.callTool('score_attachment_reflection',args):null;
-    const s=response?.structuredContent;
+  if (state.busy || processed() !== 8) return;
+  if (state.scores) return go('result');
+  state.busy = true;
+  setStatus('');
+  render(false);
+  const args = totals(),
+    token = revision;
+  const local = { anxiety: normalized(args.anxietyTotal), avoidance: normalized(args.avoidanceTotal) };
+  try {
+    const mode = await bridgeReady;
+    if (token !== revision) return;
+    const response =
+      mode === 'mcp'
+        ? await rpc('tools/call', { name: 'score_attachment_reflection', arguments: args })
+        : mode === 'legacy' && typeof window.openai?.callTool === 'function'
+          ? await window.openai.callTool('score_attachment_reflection', args)
+          : null;
+    if (token !== revision) return;
+    const s = response?.structuredContent;
     // Reject unexpected, incomplete, nonnumeric or mismatched values.
-    if(response?.isError||!s||s.scaleMaximum!==100||s.anxiety!==local.anxiety||s.avoidance!==local.avoidance)throw new Error('Score was not confirmed');
-    state.scores=local;state.source='server';
-  }catch{
-    state.scores=local;state.source='local';
+    if (
+      response?.isError ||
+      !s ||
+      s.scaleMaximum !== 100 ||
+      s.anxiety !== local.anxiety ||
+      s.avoidance !== local.avoidance
+    )
+      throw new Error('Score was not confirmed');
+    state.scores = local;
+    state.source = 'server';
+  } catch {
+    if (token !== revision) return;
+    state.scores = local;
+    state.source = 'local';
   }
-  state.busy=false;state.page='result';state.sent=false;render();
+  state.busy = false;
+  state.page = 'result';
+  render();
 }
 async function report() {
-  if(state.busy||state.sent||!state.scores)return;
-  state.busy=true;setStatus('');render(false);
+  if (state.busy || state.sent || !state.scores) return;
+  state.busy = true;
+  setStatus('');
+  render(false);
   // User explicitly chose the report; only these fixed answers and totals
   // become a new chat message. No profile operation is called here.
-  const details=QUESTIONS.map((q,i)=>(i+1)+'. '+q+' — '+label(state.answers[i])).join('\n');
-  const summary='I completed the Attachment OS questionnaire and choose to share these answers for my personalized report.\n'+details+'\nAttachment anxiety: '+(state.scores.anxiety??'incomplete')+'; avoidance: '+(state.scores.avoidance??'incomplete')+' (out of 100, '+(state.source==='server'?'server-scored':'calculated locally')+'). Please continue with relevant follow-up questions to refine the interpretation, then create my report and 30-day plan. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
-  try{
-    const mode=await bridgeReady;
-    if(mode==='mcp') {
-      const r=await rpc('ui/message',{role:'user',content:[{type:'text',text:summary}]});
-      if(r?.isError||r?.success===false)throw new Error('Report request declined');
-    }else if(mode==='legacy'&&typeof window.openai?.sendFollowUpMessage==='function') {
-      await window.openai.sendFollowUpMessage({prompt:summary});
-    }else throw new Error('No chat bridge');
-    state.sent=true;setStatus('Report requested in ChatGPT. Continue the conversation there.');
-  }catch{
-    setStatus('The report request could not be confirmed. Check the chat before retrying, or ask ChatGPT for the text questionnaire.');
-  }finally{state.busy=false;render(false);}
+  const token = revision;
+  const details = QUESTIONS.map(
+    (q, i) =>
+      i +
+      1 +
+      '. ' +
+      q +
+      ' — ' +
+      label(state.answers[i]) +
+      (selectedContext(i) ? ' / ' + promptFor(i) + ' ' + selectedContext(i)[0] : ''),
+  ).join('\n');
+  const summary =
+    'I completed the Attachment OS questionnaire and choose to share these answers for my personalized report.\n' +
+    details +
+    '\nAttachment anxiety: ' +
+    (state.scores.anxiety ?? 'incomplete') +
+    '; avoidance: ' +
+    (state.scores.avoidance ?? 'incomplete') +
+    ' (out of 100, ' +
+    (state.source === 'server' ? 'server-scored' : 'calculated locally') +
+    '). Please continue with relevant follow-up questions to refine the interpretation, then create my report and 30-day plan. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
+  try {
+    const mode = await bridgeReady;
+    if (token !== revision) return;
+    if (mode === 'mcp') {
+      const r = await rpc('ui/message', { role: 'user', content: [{ type: 'text', text: summary }] });
+      if (r?.isError || r?.success === false) throw new Error('Report request declined');
+    } else if (mode === 'legacy' && typeof window.openai?.sendFollowUpMessage === 'function') {
+      await window.openai.sendFollowUpMessage({ prompt: summary });
+    } else throw new Error('No chat bridge');
+    if (token !== revision) return;
+    state.sent = true;
+    setStatus('Report requested in ChatGPT. Continue the conversation there.');
+  } catch {
+    if (token !== revision) return;
+    setStatus(
+      'The report request could not be confirmed. Check the chat before retrying, or ask ChatGPT for the text questionnaire.',
+    );
+  } finally {
+    if (token === revision) {
+      state.busy = false;
+      render(false);
+    }
+  }
 }
-screen.addEventListener('click',event=>{
-  const b=event.target.closest('button[data-action]');
-  if(!b||b.disabled||state.busy)return;
-  switch(b.dataset.action){
+screen.addEventListener('click', (event) => {
+  const b = event.target.closest('button[data-action]');
+  if (!b || b.disabled || state.busy) return;
+  switch (b.dataset.action) {
+    case 'plan':
+    case 'result':
+      go(b.dataset.action);
+      break;
+    case 'week':
+      week = Number(b.dataset.index);
+      go('plan');
+      break;
+    case 'later':
+      week++;
+      go('plan');
+      break;
+    case 'context':
+      finishTopic(Number(b.dataset.index));
+      break;
+    case 'omit':
+      finishTopic(null);
+      break;
+    case 'previous':
+      go('quiz');
+      break;
     case 'back':
-      if(state.editing){state.page='review';state.editing=false;}
-      else state.index=Math.max(0,state.index-1);
-      setStatus('');render();break;
+      if (state.editing) {
+        state.page = 'review';
+        state.editing = false;
+      } else if (route.length > 1) {
+        const removed = route.pop();
+        state.answers[removed] = undefined;
+        context[removed] = undefined;
+        state.index = route[route.length - 1];
+      }
+      setStatus('');
+      render();
+      break;
     case 'next':
-      if(state.answers[state.index]!==undefined&&state.answers[state.index]!==null)advance();break;
-    case 'skip':state.answers[state.index]=null;advance();break;
-    case 'edit':state.index=Number(b.dataset.index);state.page='quiz';state.editing=true;setStatus('');render();break;
-    case 'review':state.page='review';state.scores=null;state.sent=false;setStatus('');render();break;
-    case 'restart':reset();break;
-    case 'score':void score();break;
-    case 'report':void report();break;
+      if (state.answers[state.index] !== undefined && state.answers[state.index] !== null) advance();
+      break;
+    case 'skip':
+      if (state.answers[state.index] !== null) invalidate();
+      state.answers[state.index] = null;
+      advance();
+      break;
+    case 'edit':
+      state.index = Number(b.dataset.index);
+      state.page = 'quiz';
+      state.editing = true;
+      setStatus('');
+      render();
+      break;
+    case 'review':
+      state.page = 'review';
+      setStatus('');
+      render();
+      break;
+    case 'restart':
+      go('confirm');
+      break;
+    case 'discard':
+      reset();
+      break;
+    case 'cancel':
+      go('review');
+      break;
+    case 'score':
+      void score();
+      break;
+    case 'report':
+      void report();
+      break;
   }
 });
 render(false);
