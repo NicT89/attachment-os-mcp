@@ -138,6 +138,8 @@ const account = async (args, origin = new URL(base).origin) => {
   const res = await fetch(`${base}/api/account`, { method:'POST', headers:{origin,'content-type':'application/json'}, body:JSON.stringify(args) });
   return {status:res.status, body:await res.json(), cache:res.headers.get('cache-control')};
 };
+// Neon Auth allows about 4 sign-ins per 10 seconds per IP; the save flow above used them up.
+await new Promise((r) => setTimeout(r, 11000));
 const denied = await account({action:'view',email,password}, 'https://example.invalid');
 check('account API rejects cross-origin requests', denied.status === 403);
 check('account deletion requires explicit confirmation', (await account({action:'delete_profile',email,password,confirmed:false})).status === 400);
