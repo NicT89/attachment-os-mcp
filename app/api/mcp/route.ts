@@ -5,6 +5,7 @@ import { appUrl } from '@/lib/app-url';
 import { version } from '@/package.json';
 import { database } from '@/lib/db';
 import { createGuestSession, createSaveCode, guestSessionId } from '@/lib/guest';
+import { QUIZ_URI, QUIZ_MIME, QUIZ_HTML, QUIZ_QUESTIONS, QUIZ_OPTIONS, QUIZ_NOTICE } from '@/lib/attachment-quiz';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +40,48 @@ function score(value: number | null) {
 
 const handler = createMcpHandler(
   (server) => {
+    server.registerResource(
+      'attachment-quiz',
+      QUIZ_URI,
+      { title: 'Attachment OS interactive questionnaire', description: 'Eight-question educational relationship reflection and scoring UI.', mimeType: QUIZ_MIME },
+      async () => ({
+        contents: [{
+          uri: QUIZ_URI,
+          mimeType: QUIZ_MIME,
+          text: QUIZ_HTML,
+          _meta: {
+            ui: { domain: new URL(appUrl()).origin, prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
+            'openai/widgetDescription': 'An interactive eight-question reflection. Wait for the participant to select answers, calculate results and explicitly request their report.',
+            'openai/widgetDomain': new URL(appUrl()).origin,
+            'openai/widgetCSP': { connect_domains: [], resource_domains: [] },
+          },
+        }],
+      }),
+    );
+
+    server.registerTool(
+      'open_attachment_quiz',
+      {
+        title: 'Start interactive attachment quiz',
+        description: 'Start the eight-question educational attachment reflection when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Wait for the user to submit and request the personalized report; do not repeat the questions unless the component is unavailable. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
+        inputSchema: z.strictObject({}),
+        outputSchema: z.strictObject({
+          questions: z.array(z.string()).length(8),
+          options: z.array(z.string()).length(4),
+          canSkip: z.literal(true),
+          notice: z.string(),
+        }),
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        _meta: {
+          ui: { resourceUri: QUIZ_URI, visibility: ['model', 'app'] },
+          'openai/outputTemplate': QUIZ_URI,
+          'openai/toolInvocation/invoking': 'Opening your reflection',
+          'openai/toolInvocation/invoked': 'Quiz ready',
+        },
+      },
+      async () => result({ questions: QUIZ_QUESTIONS, options: QUIZ_OPTIONS, canSkip: true, notice: QUIZ_NOTICE }),
+    );
+
     server.registerTool(
       'start_guest_session',
       {
@@ -66,6 +109,7 @@ const handler = createMcpHandler(
         inputSchema: z.strictObject({ anxietyTotal: total, avoidanceTotal: total }),
         outputSchema: z.strictObject({ anxiety: z.number().nullable(), avoidance: z.number().nullable(), scaleMaximum: z.number(), disclaimer: z.string() }),
         annotations: { readOnlyHint: true, openWorldHint: false },
+        _meta: { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
       },
       async ({ anxietyTotal, avoidanceTotal }) =>
         result({ anxiety: score(anxietyTotal), avoidance: score(avoidanceTotal), scaleMaximum: 100, disclaimer: 'Educational reflection only; not a diagnosis or therapy.' }),

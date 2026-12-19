@@ -4,6 +4,22 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
+## [0.6.0] - proposed (not deployed)
+
+### Added
+- A dedicated MCP Apps questionnaire resource and new read-only
+  `open_attachment_quiz` tool, with eight radio-button questions, progress,
+  skip/back/edit/restart, a review step and a score summary with an attachment map.
+- Only questionnaire totals are sent to the existing stateless scoring tool.
+  Individual selections remain in component memory until the user explicitly
+  continues to the personalized report in ChatGPT. No account, guest session,
+  or profile is created from the quiz.
+- Widget DOM tests and a database-free HTTP MCP contract test in PR verification.
+
+### Changed
+- Document the interactive quiz and its privacy boundaries; existing tools and
+  their input/output schemas remain unchanged. No database migrations.
+
 ## [0.5.1] - 2026-12-15
 
 First production deploy since 0.2.0. Ships everything in 0.3.0, 0.4.0 and 0.5.0.
