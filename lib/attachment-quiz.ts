@@ -1,5 +1,5 @@
 // Single source for the quiz and its non-widget fallback. No user/session data.
-export const QUIZ_URI = 'ui://attachment-os/reflection-1.1.0.html';
+export const QUIZ_URI = 'ui://attachment-os/reflection-1.2.3.html';
 export const QUIZ_MIME = 'text/html;profile=mcp-app';
 export const QUIZ_QUESTIONS = [
   'I worry that my partner will lose interest in me.',
@@ -12,7 +12,7 @@ export const QUIZ_QUESTIONS = [
   'I feel uncomfortable sharing my deepest feelings.',
 ];
 export const QUIZ_OPTIONS = ['Rarely or never', 'Sometimes', 'Often', 'Almost always'];
-export const QUIZ_NOTICE = 'Educational reflection only; not a diagnosis or therapy. You may skip any question. No account or profile is created.';
+export const QUIZ_NOTICE = 'Educational reflection only; not a diagnosis or therapy. For ages 13 and up. You may skip any question or use a fictional example. Leave out identifying details. If someone pressures or scares you, pause and talk to a trusted adult or someone safe. No account or profile is created.';
 
 // Only explicit plan operations contact the first-party plan endpoint.
 // Fixed labels and validated numeric results are the only HTML
@@ -63,8 +63,16 @@ progress::-webkit-progress-value{background:var(--sage)}
 <body>
 <main id="quiz" aria-label="Attachment OS quiz">
   <div class="brand"><span>Attachment</span> OS</div>
+  <details id="safety">
+    <summary>Pause for safety and privacy</summary>
+    <h2>Take a break</h2>
+    <p>You can stop here. This hides the activity and stops browser speech. It does not erase answers, saved copies or chat history. Close this panel to return.</p>
+    <p>If someone pressures, threatens or controls you, you do not owe them contact or a conversation. Skip any practice that feels unsafe. Talk to a trusted adult, school counselor or another safe person. If you are in immediate danger, seek local emergency help.</p>
+    <p>Leave out names, locations, school names, contact details and private messages. If you are under 13, stop here and ask a trusted adult for help.</p>
+  </details>
+  <div id="activity">
   <h1>Relationship reflection</h1>
-  <p class="intro">Think about your romantic relationships. There are no right or wrong answers. Follow-ups are optional.</p>
+  <p class="intro">Ages 13+. Think of a safe relationship or a fictional example. There are no right or wrong answers. Skip any question. Leave out names and private details.</p>
   <details id="voice"><summary>Prefer to talk? Try ChatGPT Live</summary>
     <p>If Live is available, start it in this chat and say “Start Attachment OS by voice.” Your unshared choices here stay in this view. To discuss results in Live, share them first. If Live stalls, cancel loading and check microphone permissions. <a href="__VOICE_URL__" target="_blank" rel="noopener noreferrer">Try the browser voice quiz</a> in a new tab. This starts fresh and uses browser speech where supported.</p></details>
   <details id="resume" class="sync"><summary>Resume a saved 30-day plan</summary><label>Private recovery code<input type="password" autocomplete="off" id="code" maxlength="43"></label><button id="loadPlan">Resume plan</button></details>
@@ -73,6 +81,7 @@ progress::-webkit-progress-value{background:var(--sage)}
   <div id="screen"></div><div id="speech"></div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
   <p class="quiet">Educational reflection only, not therapy or a diagnosis. Saving a plan is optional.</p>
+  </div>
   <noscript>JavaScript is required for the interactive component. Ask ChatGPT for the text questionnaire instead.</noscript>
 </main>
 <script>
@@ -823,11 +832,16 @@ function stopAudio() {
     spoken = null;
   }
 }
+$('safety').addEventListener('toggle', () => {
+  $('activity').hidden = $('safety').open;
+  if ($('safety').open) stopAudio();
+  else setupSpeech();
+});
 function setupSpeech() {
   stopAudio();
   const controls = $('speech');
   controls.replaceChildren();
-  if (window.parent !== window) return;
+  if (window.parent !== window || $('safety').open) return;
   if (['plan', 'result'].includes(state.page) && window.speechSynthesis) {
     const listen = document.createElement('button');
     listen.textContent = 'Listen to this section';
@@ -962,7 +976,7 @@ function reportBody(a, v) {
     '</div>' +
     '<p class="quiet">' +
     (state.source === 'local' ? 'Calculated locally.' : 'Scores calculated from your core responses.') +
-    ' These are informal scores, not clinical measures.</p>' +
+    ' These are informal scores, not clinical measures. They never excuse pressure or harm. Only try suggestions that feel safe.</p>' +
     button('plan', 'Open my 30-day plan', 'primary') +
     '<p class="quiet">' +
     done.size +
@@ -1038,7 +1052,7 @@ const weeks = [
     'Try a short pause before replying.',
     'Notice what helps you feel grounded.',
     'Practice asking for a break.',
-    'Choose a realistic time to reconnect.',
+    'If it feels safe, choose a time to reconnect.',
     'Identify a boundary you want to keep.',
     'Notice how rest changes your response.',
     'Which pause helped you most?',
@@ -1071,7 +1085,7 @@ function planBody() {
     done.size +
     ' of 30 days complete</p><progress max="30" value="' +
     done.size +
-    '" aria-label="Days completed"></progress><p class="quiet">Notes are temporary. Save below to resume after a reload. Editing quiz answers disconnects the saved plan.</p>' +
+    '" aria-label="Days completed"></progress><p class="quiet">Skip any unsafe activity. You can practice alone without contacting anyone. Keep names and private details out of notes. Notes are temporary. Save below to resume after a reload. Editing quiz answers disconnects the saved plan.</p>' +
     syncControls() +
     (window.parent !== window || window.openai?.sendFollowUpMessage
       ? '<details><summary>Discuss progress with ChatGPT</summary><p>Send only the numbers of completed days as a snapshot to this conversation. Notes, codes and choices are excluded. Changes require a new share.</p>' +
@@ -1232,7 +1246,7 @@ const bridgeReady = (async () => {
     await rpc(
       'ui/initialize',
       {
-        appInfo: { name: 'attachment-os-quiz', version: '1.1.0' },
+        appInfo: { name: 'attachment-os-quiz', version: '1.2.3' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       },
@@ -1359,7 +1373,7 @@ async function report() {
     (state.scores.avoidance ?? 'incomplete') +
     ' (out of 100, ' +
     (state.source === 'server' ? 'server-scored' : 'calculated locally') +
-    '). Please continue with relevant follow-up questions to refine the interpretation, then give me a visual interpretation grounded in my choices. The interactive plan above is the only tracker. Do not create a second checklist or claim access to live progress. Refer me to Open my 30-day plan for daily tasks. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
+    '). Keep this suitable for teens. Avoid identifying details and skip any unsafe contact. Please continue with relevant follow-up questions to refine the interpretation, then give me a visual interpretation grounded in my choices. The interactive plan above is the only tracker. Do not create a second checklist or claim access to live progress. Refer me to Open my 30-day plan for daily tasks. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
   try {
     const mode = await bridgeReady;
     if (token !== revision) return;
