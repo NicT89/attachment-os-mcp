@@ -10,6 +10,11 @@ Every release of the Attachment OS MCP server. The version is set in
 - Consent-based 45-day recovery of practices and checkmarks with migration 006.
 - Standalone /reflection with optional speech controls. ChatGPT Live remains host-managed.
 
+### Fixed (also shipped to production as 0.6.1)
+- `score_attachment_reflection` and `get_relationship_context` now declare
+  `destructiveHint: false`, so every tool states readOnlyHint,
+  destructiveHint and openWorldHint explicitly. The MCP test enforces it.
+
 ## [1.0.0]
 
 - Adaptive quiz with contextual follow-ups, interactive relationship report,

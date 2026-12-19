@@ -43,6 +43,7 @@ try{
   check('server version '+version,init.result?.serverInfo?.version===version);
   const list=(await rpc('tools/list',{})).result?.tools;
   check('all seven tools and output schemas are discoverable',list?.length===7&&list.every(x=>x.outputSchema));
+  check('every tool declares readOnlyHint, destructiveHint and openWorldHint as booleans',list.every(x=>['readOnlyHint','destructiveHint','openWorldHint'].every(k=>typeof x.annotations?.[k]==='boolean')));
   const quiz=list.find(t=>t.name==='open_attachment_quiz'),score=list.find(t=>t.name==='score_attachment_reflection');
   const uri=quiz?._meta?.ui?.resourceUri;
   check('quiz advertises the UI resource and read-only annotation',uri?.startsWith('ui://')&&quiz.annotations?.readOnlyHint===true);
