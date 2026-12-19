@@ -108,7 +108,7 @@ const handler = createMcpHandler(
         description: 'Score two questionnaire totals from 0 to 12. Use null for an incomplete scale. Send only totals. Educational reflection only, not a diagnosis or therapy.',
         inputSchema: z.strictObject({ anxietyTotal: total, avoidanceTotal: total }),
         outputSchema: z.strictObject({ anxiety: z.number().nullable(), avoidance: z.number().nullable(), scaleMaximum: z.number(), disclaimer: z.string() }),
-        annotations: { readOnlyHint: true, openWorldHint: false },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         _meta: { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
       },
       async ({ anxietyTotal, avoidanceTotal }) =>
@@ -160,7 +160,7 @@ const handler = createMcpHandler(
           'Read only the fields needed for the current task from the guest’s approved profile. Use the smallest relevant field list.',
         inputSchema: z.strictObject({ guestKey, requiredFields: z.array(profileField).min(1).max(4) }),
         outputSchema: z.strictObject({ profile: z.strictObject({ summary: z.string().nullable().optional(), preferred_tone: z.string().nullable().optional(), conflict_preferences: z.string().nullable().optional(), support_preferences: z.string().nullable().optional() }).nullable() }),
-        annotations: { readOnlyHint: true, openWorldHint: false },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async ({ guestKey, requiredFields }) => {
         try {

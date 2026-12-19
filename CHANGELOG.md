@@ -4,7 +4,15 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [0.6.0] - proposed (not deployed)
+## [0.6.1] - 2026-12-19
+
+### Fixed
+- `score_attachment_reflection` and `get_relationship_context` now declare
+  `destructiveHint: false` (and `idempotentHint: true`), so every tool states
+  readOnlyHint, destructiveHint and openWorldHint explicitly (OpenAI review
+  finding). The MCP test checks this for every tool.
+
+## [0.6.0] - 2026-12-19
 
 ### Added
 - A dedicated MCP Apps questionnaire resource and new read-only
