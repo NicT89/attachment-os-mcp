@@ -1,7 +1,7 @@
 # Attachment OS v1 acceptance checklist
 
-Server 1.0.0 and private plugin 1.1.0 have independent versions. The plugin
-also supports the prior widget while rollout is pending. No migration is needed.
+Server 1.1.0 and private plugin 1.2.0 have independent versions. The plugin
+also supports the prior widget while rollout is pending. Apply migration 006 before rollout.
 
 ## Data flow
 
@@ -13,11 +13,16 @@ Skipping a core item leaves its scale incomplete. Editing from review keeps
 the other committed answers and replaces the edited item's context.
 The map and report are educational. Do not infer a clinical diagnosis.
 
-The widget uses in-memory state. Only the two totals go to scoring. Sharing
+The widget starts in memory. Saving a plan is a separate opt-in. Only the two totals go to scoring. Sharing
 sends core responses, contextual choices and scores to the current conversation
 after an explicit click. Journal notes, completion and manual edits are excluded.
 Changing an answer clears dependent edits and progress. Voice responses are
-conversation data. No microphone access or audio capture in the component.
+conversation data. The embedded component does not open a microphone. The standalone /reflection page offers optional browser speech. The host controls ChatGPT Live.
+
+## Plan verification
+
+On an isolated staging database apply migration 006. Run the built server with APP_URL=http://localhost:3124 and the matching staging env. Run ALLOW_STAGING_DB_TESTS=1 node --env-file=.env.staging scripts/plan-test.mjs.
+Verify two sessions can resume by code and refresh changes, deletion and expiry. Codes are anonymous bearer secrets. Never put them in logs, URLs, prompts or screenshots. Codes have no email recovery. The save retains only the practice sequence, completion mask, expiry and code hash for 45 days. Daily cleanup deletes expired rows. Checkmarks sync on change. The plan refreshes on reopening and manual refresh. A separate progress share posts day numbers only. Do not create a second chat tracker.
 
 ## Verification
 

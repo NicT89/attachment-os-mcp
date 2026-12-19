@@ -1,5 +1,5 @@
 // Single source for the quiz and its non-widget fallback. No user/session data.
-export const QUIZ_URI = 'ui://attachment-os/reflection-1.0.0.html';
+export const QUIZ_URI = 'ui://attachment-os/reflection-1.1.0.html';
 export const QUIZ_MIME = 'text/html;profile=mcp-app';
 export const QUIZ_QUESTIONS = [
   'I worry that my partner will lose interest in me.',
@@ -14,8 +14,8 @@ export const QUIZ_QUESTIONS = [
 export const QUIZ_OPTIONS = ['Rarely or never', 'Sometimes', 'Often', 'Almost always'];
 export const QUIZ_NOTICE = 'Educational reflection only; not a diagnosis or therapy. You may skip any question. No account or profile is created.';
 
-// Self-contained, build-traced HTML: no external scripts, fonts, fetches, storage
-// or credentials. Fixed labels and validated numeric results are the only HTML
+// Only explicit plan operations contact the first-party plan endpoint.
+// Fixed labels and validated numeric results are the only HTML
 // interpolations. Individual answers stay in memory until the report button.
 export const QUIZ_HTML = String.raw`<!doctype html>
 <html lang="en">
@@ -46,6 +46,18 @@ progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:var(--sage)}
 #screen>h2:first-child{font-size:1.4rem}
 @media(max-width:450px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}.score{padding:10px;font-size:.86rem}.score strong{font-size:1.25rem}.score p{font-size:.76rem}}
+.story{padding:clamp(16px,4vw,30px);border-radius:22px;color:#211639;background:#cab7ff;margin:16px 0;overflow-wrap:anywhere}
+.story h3{font-size:clamp(1.85rem,7vw,3.25rem);line-height:1.04;letter-spacing:-.045em;margin:16px 0}
+.story>small{font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.story>p,.story>.quiet{color:inherit;font-size:1.05rem;line-height:1.45;margin:12px 0}
+.story svg{display:block;width:70%;max-height:138px;margin:12px auto}
+.tone1{color:#fff;background:#452299}.tone1 .map{color:var(--text)}
+.tone2{background:#e4ff89}.tone3{background:#ffaf91}.tone4{background:#ace7ce}
+.story blockquote{font-size:1.35rem;margin:14px 0;padding:8px 0;line-height:1.3}
+.signal{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid #25153d33}
+.signal small{grid-column:1/-1}.signal span+span{letter-spacing:3px}
+.sync{padding:12px 0}.sync input{display:block;width:100%;padding:12px;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px}
+.sync button,#voice button{margin:6px 4px 2px 0}
 </style>
 </head>
 <body>
@@ -54,12 +66,13 @@ progress::-webkit-progress-value{background:var(--sage)}
   <h1>Relationship reflection</h1>
   <p class="intro">Think about your romantic relationships. There are no right or wrong answers. Follow-ups are optional.</p>
   <details id="voice"><summary>Prefer to talk? Try ChatGPT Live</summary>
-    <p>If Live is available, start it in this chat and say “Start Attachment OS by voice.” Your unshared choices here stay in this view. To discuss these results by voice, finish here and choose Share answers with ChatGPT first.</p></details>
+    <p>If Live is available, start it in this chat and say “Start Attachment OS by voice.” Your unshared choices here stay in this view. To discuss results in Live, share them first. If Live stalls, cancel loading and check microphone permissions. <a href="__VOICE_URL__" target="_blank" rel="noopener noreferrer">Try the browser voice quiz</a> in a new tab. This starts fresh and uses browser speech where supported.</p></details>
+  <details id="resume" class="sync"><summary>Resume a saved 30-day plan</summary><label>Private recovery code<input type="password" autocomplete="off" id="code" maxlength="43"></label><button id="loadPlan">Resume plan</button></details>
   <div id="progress" class="progress-label"></div>
   <div id="progressTrack" class="track" role="progressbar" aria-label="Questionnaire progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progressFill" class="fill" style="width:0%"></div></div>
-  <div id="screen"></div>
+  <div id="screen"></div><div id="speech"></div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
-  <p class="quiet">Educational reflection only, not therapy or a diagnosis. No profile is saved.</p>
+  <p class="quiet">Educational reflection only, not therapy or a diagnosis. Saving a plan is optional.</p>
   <noscript>JavaScript is required for the interactive component. Ask ChatGPT for the text questionnaire instead.</noscript>
 </main>
 <script>
@@ -207,7 +220,7 @@ function render(focus = true) {
       '</div>';
   } else if (state.page === 'review') {
     screen.innerHTML =
-      '<h2 id="step-title" tabindex="-1">Review your answers</h2><p>Editing answers clears plan progress and guide edits. Skipped items remain unscored.</p><ol class="review">' +
+      '<h2 id="step-title" tabindex="-1">Review your answers</h2><p>Editing answers clears local progress, notes and guide edits. A saved copy stays accessible with its code. Skipped items remain unscored.</p><ol class="review">' +
       route
         .map(
           (i, n) =>
@@ -237,6 +250,10 @@ function render(focus = true) {
   } else {
     const { anxiety: a, avoidance: v } = state.scores;
     screen.innerHTML = reportBody(a, v);
+    if (window.parent === window && !window.openai?.sendFollowUpMessage) {
+      screen.querySelector('.consent')?.remove();
+      screen.querySelector('[data-action=report]')?.remove();
+    }
     $('manual').value =
       manual ??
       highlights()
@@ -253,6 +270,9 @@ function render(focus = true) {
       if (state.busy) b.disabled = true;
     });
   }
+  $('resume').hidden = state.page !== 'quiz' || processed() > 0;
+  if ($('savedCode')) $('savedCode').value = planKey;
+  setupSpeech();
   if (focus) $('step-title')?.focus();
   reportSize();
 }
@@ -507,6 +527,7 @@ function finishTopic(answer) {
   go('quiz');
 }
 function invalidate() {
+  detach();
   state.sent = false;
   state.scores = null;
   manual = null;
@@ -522,6 +543,10 @@ function highlights() {
   return route.filter((i) => selectedContext(i)).sort((a, b) => state.answers[b] - state.answers[a]);
 }
 function practice(n) {
+  if (resumed?.length) {
+    const x = resumed[n % resumed.length];
+    return topics[Math.floor(x / 3)][3 + (x % 3)];
+  }
   const ids = highlights();
   if (!ids.length)
     return [
@@ -556,6 +581,364 @@ function reflection(a, v) {
       ? 'You reported more distance than worry. Explore when independence helps and when support might be welcome.'
       : 'You reported relatively little worry or distance. Consider what makes closeness and autonomy work together for you.';
 }
+let chapter = 0;
+const itemNames = [
+  'Losing interest',
+  'Relying on someone',
+  'Reassurance',
+  'Pulling away',
+  'Small changes',
+  'Solving things alone',
+  'Fear of loss',
+  'Opening up',
+];
+function story(a, v) {
+  const ids = highlights(),
+    top = ids[0],
+    first = practice(0);
+  const both = context[3] === 1 && context[6] === 2;
+  const complete = a !== null && v !== null;
+  const title = both
+    ? 'Space with a way back'
+    : top === undefined
+      ? 'How you connect'
+      : first[0] + ', in your own way';
+  const focus = both
+    ? 'You chose time apart when closeness feels intense and a planned return after conflict. A pause may feel easier when you know when you’ll reconnect.'
+    : top === undefined
+      ? 'Explore your answers at your own pace. Skips stay unscored.'
+      : 'When asked “' + promptFor(top) + '” you chose “' + first[0] + '”. ' + first[1];
+  const high = state.answers
+    .map((n, i) => ({ n, i }))
+    .filter((x) => x.n != null)
+    .sort((x, y) => y.n - x.n);
+  const strong = high.length ? high.filter((x) => x.n === high[0].n) : [];
+  const bars = state.answers
+    .map(
+      (n, i) =>
+        '<div class="signal"><span>' +
+        itemNames[i] +
+        '</span><span aria-hidden="true">' +
+        (n === null ? '—' : '●'.repeat(n) + '○'.repeat(3 - n)) +
+        '</span><small>' +
+        label(n) +
+        '</small></div>',
+    )
+    .join('');
+  const ribbon =
+    '<svg viewBox="0 0 260 124" aria-hidden="true"><path d="M12 60 C65 -80 184 205 248 60" stroke="#482473" stroke-width="19" fill="none"/><path d="M12 60 C83 207 177 -76 248 60" stroke="#ea4834" stroke-width="19" fill="none"/><g fill="#e4ff79"><circle cx="12" cy="60" r="11"/><circle cx="248" cy="60" r="11"/></g></svg>';
+  const pages = [
+    ['Your connection story', title, ribbon + '<p>' + focus + '</p>'],
+    [
+      'Your two dimensions',
+      !complete
+        ? 'Room for more context'
+        : Math.abs(a - v) < 15
+          ? 'Two similar scores'
+          : a > v
+            ? 'Uncertainty stands out'
+            : 'Space stands out',
+      '<p>' + reflection(a, v) + '</p>' + scoreMap(a, v),
+    ],
+    [
+      'Your answers',
+      strong.length === 1 ? itemNames[strong[0].i] + ' stood out' : 'Your eight signals',
+      bars,
+    ],
+    [
+      'In your words',
+      both ? 'A pause with a plan' : 'A request to try',
+      '<blockquote>“' +
+        (both ? 'I need some space to think. Could we reconnect after dinner?' : first[2]) +
+        '”</blockquote><p>' +
+        (ids.length > 1
+          ? 'You also chose “' + practice(1)[0] + '”. ' + practice(1)[1]
+          : 'Adapt these words to what feels safe for you.') +
+        '</p>',
+    ],
+    [
+      'Your next step',
+      'Try it once this week',
+      '<p>' +
+        first[1] +
+        '</p><p>Afterward, ask yourself what felt different. Keep what worked and change what didn’t.</p>' +
+        button('plan', 'Explore the 30 days', 'primary'),
+    ],
+  ];
+  const [k, h, body] = pages[chapter];
+  return (
+    '<div class="story tone' +
+    chapter +
+    '" aria-live="polite"><small>0' +
+    (chapter + 1) +
+    ' / 05 &nbsp; · &nbsp; ' +
+    k +
+    '</small><h3>' +
+    h +
+    '</h3>' +
+    body +
+    '<div class="actions">' +
+    button('prevStory', 'Back', '', chapter === 0) +
+    button('nextStory', chapter === 4 ? 'Replay' : 'Next →') +
+    '</div></div>'
+  );
+}
+// Recovery codes are never placed in a URL, tool payload or chat message.
+let planKey = '',
+  resumed = null,
+  syncing = false;
+function detach() {
+  planKey = '';
+  resumed = null;
+  chapter = 0;
+}
+function pack() {
+  return [...done].reduce((mask, i) => mask | (1 << i), 0);
+}
+function syncControls() {
+  if (!planKey && resumed)
+    return '<p>Disconnected. Close this view and resume with your code to reconnect.</p>';
+  if (!planKey)
+    return (
+      '<details class="sync"><summary>Save progress across sessions</summary><p>Optional. Save your practice choices and completed days for 45 days on Attachment OS. This can reveal personal preferences. No raw answers, notes, guide or account. Future checkmarks sync while connected. Keep the private code safe. Anyone with it can view, change or delete this plan. Never send it in chat.</p>' +
+      button('savePlan', 'I agree · Save my plan', 'primary') +
+      '</details>'
+    );
+  return (
+    '<div class="sync"><p>Checkmarks sync on change. Refresh to see other devices. Notes stay here.</p>' +
+    button('pull', 'Refresh progress') +
+    button('disconnect', 'Disconnect from sync') +
+    '<details><summary>Private recovery code</summary><p>Copy to a password manager. Never share in chat.</p><input readonly id="savedCode" aria-label="Recovery code"></details><details><summary>Remove saved plan</summary><p>This permanently deletes the saved copy.</p>' +
+    button('removePlan', 'Confirm deletion') +
+    '</details></div>'
+  );
+}
+async function sync(action, extra = {}) {
+  if (syncing) return;
+  const ticket = revision;
+  syncing = true;
+  const frozen = Array.from(document.querySelectorAll('#quiz button,#quiz input')).filter(
+    (el) => !el.disabled,
+  );
+  frozen.forEach((el) => (el.disabled = true));
+  const message = $('syncMessage') || status;
+  message.textContent = 'Updating…';
+  try {
+    const data =
+      action === 'create'
+        ? { action, consent: true, practices: highlights().map((i) => 3 * i + context[i]), completed: pack() }
+        : { action, code: planKey, ...extra };
+    const response = await fetch('__PLAN_URL__', {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw Error();
+    const r = await response.json();
+    if (ticket !== revision) return;
+    if (action === 'delete') {
+      if (!r.deleted) throw Error();
+      planKey = '';
+      render(false);
+      $('syncMessage').textContent = 'Saved copy deleted. Only this view remains.';
+      return;
+    }
+    if (!Number.isInteger(r.completed) || r.completed < 0 || r.completed > 1073741823) throw Error();
+    if (action === 'create') {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(r.code)) throw Error();
+      planKey = r.code;
+    }
+    if (action === 'read' && !planKey) {
+      if (
+        !Array.isArray(r.practices) ||
+        r.practices.length > 8 ||
+        !r.practices.every((n) => Number.isInteger(n) && n >= 0 && n < 24)
+      )
+        throw Error();
+      resumed = r.practices;
+      planKey = data.code;
+      week = 0;
+      state.page = 'plan';
+      $('code').value = '';
+      $('resume').open = false;
+    }
+    done = new Set(Array.from({ length: 30 }, (_, i) => i).filter((i) => r.completed & (1 << i)));
+    if (action === 'mark') {
+      screen.querySelectorAll('[data-day]').forEach((el) => (el.checked = done.has(Number(el.dataset.day))));
+      $('count').textContent = done.size + ' of 30 days complete';
+      screen.querySelector('progress').value = done.size;
+    } else render(false);
+
+    if (action === 'read' && extra.code) {
+      setStatus('');
+      $('step-title').focus();
+    }
+    $('syncMessage').textContent =
+      action === 'create'
+        ? 'Saved. Open Private recovery code and copy it now to resume later.'
+        : 'Progress synced.';
+  } catch {
+    if (ticket !== revision) return;
+    message.textContent =
+      action === 'mark'
+        ? 'Change not confirmed. Refresh before continuing.'
+        : action === 'read'
+          ? 'Could not load plan. Check the code, connection and expiry.'
+          : 'Update not confirmed. Check your connection and try again.';
+    if (action === 'mark') {
+      if (extra.checked) done.delete(extra.day);
+      else done.add(extra.day);
+      screen.querySelectorAll('[data-day]').forEach((el) => (el.checked = done.has(Number(el.dataset.day))));
+      $('count').textContent = done.size + ' of 30 days complete';
+      screen.querySelector('progress').value = done.size;
+    }
+  } finally {
+    syncing = false;
+    frozen.forEach((el) => (el.disabled = false));
+  }
+}
+$('loadPlan').onclick = () => {
+  const code = $('code').value.trim();
+  if (!/^[A-Za-z0-9_-]{43}$/.test(code)) {
+    setStatus('Enter a valid recovery code.');
+    return;
+  }
+  sync('read', { code });
+};
+// The host owns ChatGPT Live. Standalone speech is opt-in, one utterance
+// at a time, with a visible confirmation before applying a spoken choice.
+let listener = null,
+  spoken = null;
+function stopAudio() {
+  if (listener) {
+    const active = listener;
+    listener = null;
+    active.abort();
+  }
+  if (spoken) {
+    window.speechSynthesis?.cancel();
+    spoken = null;
+  }
+}
+function setupSpeech() {
+  stopAudio();
+  const controls = $('speech');
+  controls.replaceChildren();
+  if (window.parent !== window) return;
+  if (['plan', 'result'].includes(state.page) && window.speechSynthesis) {
+    const listen = document.createElement('button');
+    listen.textContent = 'Listen to this section';
+    listen.onclick = () => {
+      if (spoken) {
+        stopAudio();
+        listen.textContent = 'Listen to this section';
+        return;
+      }
+      const text =
+        state.page === 'result' ? screen.querySelector('.story').innerText : weeks[week].join('. ');
+      spoken = new SpeechSynthesisUtterance(text);
+      listen.textContent = 'Stop reading';
+      spoken.onend = spoken.onerror = () => {
+        spoken = null;
+        listen.textContent = 'Listen to this section';
+      };
+      window.speechSynthesis.speak(spoken);
+    };
+    screen.querySelector('h2').after(listen);
+    return;
+  }
+  if (!['quiz', 'probe'].includes(state.page)) return;
+  const choices = state.page === 'quiz' ? OPTIONS : topics[state.index].slice(3).map((x) => x[0]);
+  const actions = [...choices, 'Skip'];
+  function add(title, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = title;
+    b.onclick = fn;
+    controls.append(b);
+    return b;
+  }
+  if (window.speechSynthesis)
+    add('Hear question', () => {
+      stopAudio();
+      spoken = new SpeechSynthesisUtterance(
+        $('step-title').textContent + '. ' + actions.map((x, i) => i + 1 + '. ' + x).join('. '),
+      );
+      spoken.lang = 'en-US';
+      spoken.onerror = () => setStatus('Audio unavailable. Use the choices above.');
+      window.speechSynthesis.speak(spoken);
+    });
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    controls.append(' Voice input unavailable in this browser. Tap an option instead.');
+    return;
+  }
+  const notice = document.createElement('p');
+  notice.textContent =
+    'Optional voice input. Your browser may send audio to its speech provider. Say one option or its number. Confirm before advancing.';
+  controls.append(notice);
+  const talk = add('Speak one answer', () => {
+    if (listener) {
+      stopAudio();
+      setupSpeech();
+      return;
+    }
+    stopAudio();
+    const rec = new Recognition();
+    listener = rec;
+    rec.lang = 'en-US';
+    rec.continuous = false;
+    rec.interimResults = false;
+    talk.textContent = 'Stop listening';
+    rec.onend = () => {
+      if (listener === rec) {
+        listener = null;
+        talk.textContent = 'Speak one answer';
+      }
+    };
+    rec.onerror = () => {
+      if (listener === rec)
+        notice.textContent = 'Could not hear an answer. Check microphone access or tap a choice.';
+    };
+    rec.onresult = (e) => {
+      if (listener !== rec) return;
+      const word = e.results[0][0].transcript
+        .toLowerCase()
+        .trim()
+        .replace(/[.!?]+$/, '');
+      const n = actions.findIndex((s, i) =>
+        [s.toLowerCase(), String(i + 1), ['one', 'two', 'three', 'four', 'five'][i]].includes(word),
+      );
+      if (n < 0) {
+        notice.textContent = 'No clear match. Try the option number or tap a choice.';
+        return;
+      }
+      stopAudio();
+      controls.replaceChildren();
+      add('Confirm “' + actions[n] + '”', () => {
+        if (n === choices.length) {
+          screen.querySelector(state.page === 'quiz' ? '[data-action=skip]' : '[data-action=omit]').click();
+          return;
+        }
+        if (state.page === 'quiz') {
+          screen.querySelectorAll('input[name=answer]')[n].click();
+          $('next').click();
+        } else screen.querySelectorAll('[data-action=context]')[n].click();
+      });
+      add('Try again', setupSpeech);
+    };
+    try {
+      rec.start();
+    } catch {
+      listener = null;
+      talk.textContent = 'Speak one answer';
+      notice.textContent = 'Voice unavailable. Use the choices above.';
+    }
+  });
+}
 function reportBody(a, v) {
   const ids = highlights(),
     first = practice(0);
@@ -571,20 +954,20 @@ function reportBody(a, v) {
     [1, 3, 5, 7].some((i) => state.answers[i] >= 2),
   ].every(Boolean);
   return (
-    '<h2 id="step-title" tabindex="-1">Your relationship report</h2><p>' +
-    reflection(a, v) +
-    '</p>' +
+    '<h2 id="step-title" tabindex="-1">Your relationship report</h2>' +
+    story(a, v) +
     '<div class="scores">' +
     scoreCard('Attachment anxiety', a, '') +
     scoreCard('Attachment avoidance', v, 'sage') +
     '</div>' +
     '<p class="quiet">' +
-    (state.source === 'local'
-      ? 'Calculated locally. The scoring service could not be confirmed.'
-      : 'Scores calculated from your core responses.') +
+    (state.source === 'local' ? 'Calculated locally.' : 'Scores calculated from your core responses.') +
     ' These are informal scores, not clinical measures.</p>' +
     button('plan', 'Open my 30-day plan', 'primary') +
-    panel('Explore your attachment map', scoreMap(a, v), true) +
+    '<p class="quiet">' +
+    done.size +
+    ' of 30 days complete</p>' +
+    panel('Explore your attachment map', scoreMap(a, v)) +
     panel('Your eight core responses', common) +
     panel(
       'Your needs and strengths',
@@ -630,7 +1013,7 @@ function reportBody(a, v) {
     '<div class="actions">' +
     button('review', 'Review answers') +
     '</div>' +
-    '<p class="consent">Optional · Share your answers, follow-up choices and scores with this ChatGPT conversation for a deeper report. Chat history is separate. No profile is saved.</p>' +
+    '<p class="consent">Optional · Share your answers, follow-up choices and scores with this ChatGPT conversation for a deeper report. Chat history is separate. Plan progress and private notes are excluded. No profile is saved.</p>' +
     button(
       'report',
       state.sent ? 'Shared with ChatGPT' : state.busy ? 'Sharing…' : 'Share answers with ChatGPT',
@@ -688,7 +1071,14 @@ function planBody() {
     done.size +
     ' of 30 days complete</p><progress max="30" value="' +
     done.size +
-    '" aria-label="Days completed"></progress><p class="quiet">Keep this view open. Notes and checkmarks clear on reload, restart or changes to your answers.</p><div class="actions">' +
+    '" aria-label="Days completed"></progress><p class="quiet">Notes are temporary. Save below to resume after a reload. Editing quiz answers disconnects the saved plan.</p>' +
+    syncControls() +
+    (window.parent !== window || window.openai?.sendFollowUpMessage
+      ? '<details><summary>Discuss progress with ChatGPT</summary><p>Send only the numbers of completed days as a snapshot to this conversation. Notes, codes and choices are excluded. Changes require a new share.</p>' +
+        button('snapshot', 'Share completed days') +
+        '</details>'
+      : '') +
+    '<p id="syncMessage" role="status"></p><div class="actions">' +
     weeks
       .map(
         (w, n) =>
@@ -725,7 +1115,7 @@ function planBody() {
       })
       .join('') +
     '<div class="actions">' +
-    button('result', 'Back to report') +
+    (resumed ? button('leave', 'Close plan') : button('result', 'Back to report')) +
     (week < 4 ? button('later', 'Next section', 'primary') : '') +
     '</div>'
   );
@@ -745,9 +1135,12 @@ screen.addEventListener('change', ({ target: t }) => {
     else done.delete(day);
     $('count').textContent = done.size + ' of 30 days complete';
     screen.querySelector('progress').value = done.size;
+    if (planKey) void sync('mark', { day, checked: t.checked });
   }
 });
 function reset() {
+  detach();
+  $('code').value = '';
   fresh();
   Object.assign(state, {
     answers: Array(8).fill(undefined),
@@ -839,7 +1232,7 @@ const bridgeReady = (async () => {
     await rpc(
       'ui/initialize',
       {
-        appInfo: { name: 'attachment-os-quiz', version: '1.0.0' },
+        appInfo: { name: 'attachment-os-quiz', version: '1.1.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       },
@@ -911,6 +1304,34 @@ async function score() {
   state.page = 'result';
   render();
 }
+async function sendChat(mode, summary) {
+  if (mode === 'mcp') {
+    const r = await rpc('ui/message', { role: 'user', content: [{ type: 'text', text: summary }] });
+    if (r?.isError || r?.success === false) throw new Error('Report request declined');
+  } else if (mode === 'legacy' && typeof window.openai?.sendFollowUpMessage === 'function') {
+    await window.openai.sendFollowUpMessage({ prompt: summary });
+  } else throw new Error('No chat bridge');
+}
+async function shareDays(b) {
+  const token = revision;
+  const days = [...done].sort((a, b) => a - b).map((d) => d + 1);
+  const summary =
+    'I choose to share this Attachment OS progress snapshot. Completed days: ' +
+    (days.join(', ') || 'none') +
+    '. Use the original plan as the only tracker. Suggest one next step without generating a new checklist or saving a profile.';
+  b.disabled = true;
+  try {
+    const mode = await bridgeReady;
+    if (token !== revision || !b.isConnected) return;
+    await sendChat(mode, summary);
+    if (b.isConnected) $('syncMessage').textContent = 'Snapshot shared. Future changes stay in this plan.';
+  } catch {
+    if (b.isConnected)
+      $('syncMessage').textContent = 'Could not confirm sharing. Check your chat before retrying.';
+  } finally {
+    b.disabled = false;
+  }
+}
 async function report() {
   if (state.busy || state.sent || !state.scores) return;
   state.busy = true;
@@ -938,16 +1359,11 @@ async function report() {
     (state.scores.avoidance ?? 'incomplete') +
     ' (out of 100, ' +
     (state.source === 'server' ? 'server-scored' : 'calculated locally') +
-    '). Please continue with relevant follow-up questions to refine the interpretation, then create my report and 30-day plan. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
+    '). Please continue with relevant follow-up questions to refine the interpretation, then give me a visual interpretation grounded in my choices. The interactive plan above is the only tracker. Do not create a second checklist or claim access to live progress. Refer me to Open my 30-day plan for daily tasks. Keep the original scores unchanged, do not categorize an incomplete scale, and do not save anything unless I explicitly approve.';
   try {
     const mode = await bridgeReady;
     if (token !== revision) return;
-    if (mode === 'mcp') {
-      const r = await rpc('ui/message', { role: 'user', content: [{ type: 'text', text: summary }] });
-      if (r?.isError || r?.success === false) throw new Error('Report request declined');
-    } else if (mode === 'legacy' && typeof window.openai?.sendFollowUpMessage === 'function') {
-      await window.openai.sendFollowUpMessage({ prompt: summary });
-    } else throw new Error('No chat bridge');
+    await sendChat(mode, summary);
     if (token !== revision) return;
     state.sent = true;
     setStatus('Report requested in ChatGPT. Continue the conversation there.');
@@ -967,7 +1383,38 @@ screen.addEventListener('click', (event) => {
   const b = event.target.closest('button[data-action]');
   if (!b || b.disabled || state.busy) return;
   switch (b.dataset.action) {
+    case 'nextStory':
+      chapter = (chapter + 1) % 5;
+      render();
+      break;
+    case 'prevStory':
+      chapter = Math.max(0, chapter - 1);
+      render();
+      break;
+    case 'snapshot':
+      void shareDays(b);
+      break;
+    case 'savePlan':
+      void sync('create');
+      break;
+    case 'pull':
+      void sync('read');
+      break;
+    case 'removePlan':
+      void sync('delete', { confirmed: true });
+      break;
+    case 'disconnect':
+      planKey = '';
+      render(false);
+      $('syncMessage').textContent = 'Disconnected. Future changes stay here.';
+      break;
+    case 'leave':
+      reset();
+      break;
     case 'plan':
+      go('plan');
+      if (planKey) void sync('read');
+      break;
     case 'result':
       go(b.dataset.action);
       break;
