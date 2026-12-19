@@ -24,6 +24,7 @@ an account at the end to keep their profile.
 
 | Tool | What it does |
 |---|---|
+| `open_attachment_quiz` | Opens a dedicated eight-question MCP Apps component; no account needed |
 | `start_guest_session` | Starts a private guest session |
 | `score_attachment_reflection` | Scores anxiety and avoidance totals (each 0–12, or null if incomplete) |
 | `save_relationship_profile` | Replaces the guest's whole profile. Preferences left out are cleared. |
@@ -32,6 +33,20 @@ an account at the end to keep their profile.
 | `create_save_link` | Creates the link to save the profile to an account |
 
 The AI must get the user's confirmation before replacing or deleting a profile.
+
+### Interactive quiz
+
+When the user asks to start their reflection, call `open_attachment_quiz`.
+It links to a self-contained MCP Apps UI resource. Select an answer, navigate
+with Next/Back, or skip; review or edit all eight answers before calculating
+scores. Individual selections stay in the widget's memory until the user
+chooses **Continue to personalized report**, which sends them to the ChatGPT
+conversation for adaptive follow-ups and the report. The scoring tool receives
+only the two totals. The quiz does not save a profile or start a guest session.
+
+Clients without component support use the tool's text questionnaire; do not
+restate the questions when a component is present. See
+`docs/openai-submission/interactive-quiz.md` for the release and live test checklist.
 
 ## Local development
 
@@ -43,6 +58,14 @@ npm run dev                  # http://localhost:3000/api/mcp
 
 Database setup: run the files in `db/migrations/` in order. The `supabase/`
 folder is an old reference and is not used.
+
+Run the database-free quiz tests after installing dependencies and building:
+
+```sh
+node --experimental-strip-types --test scripts/quiz-widget-test.mjs
+npm run build
+node scripts/quiz-mcp-test.mjs
+```
 
 Test with the MCP Inspector (`npx @modelcontextprotocol/inspector`, Streamable
 HTTP, no auth). For the full test, run:

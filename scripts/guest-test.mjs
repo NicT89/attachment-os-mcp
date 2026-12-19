@@ -51,7 +51,7 @@ async function submitSave(code, email, password, mode, replace) {
 const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'guest-test', version: '1' } });
 check(`server reports version ${expectedVersion}`, init.result?.serverInfo?.version === expectedVersion, init.result?.serverInfo);
 const list = await rpc('tools/list', {});
-check('works with no sign-in, lists 6 tools', list.result?.tools?.length === 6, list);
+check('works with no sign-in, lists 7 tools', list.result?.tools?.length === 7, list);
 check('every tool declares an output schema', list.result?.tools?.every((t) => t.outputSchema), list.result?.tools?.map((t) => t.name));
 
 const g1 = await call('start_guest_session', {});
