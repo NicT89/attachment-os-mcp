@@ -51,7 +51,7 @@ const handler = createMcpHandler(
           text: QUIZ_HTML,
           _meta: {
             ui: { domain: new URL(appUrl()).origin, prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
-            'openai/widgetDescription': 'An interactive eight-question reflection. Wait for the participant to select answers, calculate results and explicitly request their report.',
+            'openai/widgetDescription': 'Adaptive reflection with an interactive report and 30-day plan. Only discuss answers after explicit sharing.',
             'openai/widgetDomain': new URL(appUrl()).origin,
             'openai/widgetCSP': { connect_domains: [], resource_domains: [] },
           },
@@ -63,7 +63,7 @@ const handler = createMcpHandler(
       'open_attachment_quiz',
       {
         title: 'Start interactive attachment quiz',
-        description: 'Start the eight-question educational attachment reflection when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Wait for the user to submit and request the personalized report; do not repeat the questions unless the component is unavailable. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
+        description: 'Open the interactive attachment reflection with adaptive follow-ups, report and 30-day plan when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Let the participant complete the report in the component and choose whether to share answers with chat. Do not repeat the questions unless the component is unavailable. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
         inputSchema: z.strictObject({}),
         outputSchema: z.strictObject({
           questions: z.array(z.string()).length(8),

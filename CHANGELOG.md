@@ -4,7 +4,13 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [0.6.0] - proposed (not deployed)
+## [1.0.0] - release candidate
+
+- Adaptive quiz with contextual follow-ups, interactive relationship report,
+  editable guide and 30-day practice tracker. No DB migration.
+- Explicit chat sharing and optional ChatGPT Live guidance. Stable tool schemas.
+
+## [0.6.0]
 
 ### Added
 - A dedicated MCP Apps questionnaire resource and new read-only

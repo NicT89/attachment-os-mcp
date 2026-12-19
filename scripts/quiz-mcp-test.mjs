@@ -50,7 +50,7 @@ try{
   const resources=(await rpc('resources/list',{})).result?.resources;
   check('resources/list advertises the quiz HTML',resources?.some(x=>x.uri===uri&&x.mimeType==='text/html;profile=mcp-app'));
   const resource=(await rpc('resources/read',{uri})).result?.contents?.[0];
-  check('UI resource reads correctly',resource?.uri===uri&&resource?.mimeType==='text/html;profile=mcp-app'&&resource.text?.includes('Continue to personalized report'));
+  check('UI resource reads correctly',resource?.uri===uri&&resource?.mimeType==='text/html;profile=mcp-app'&&resource.text?.includes('Open my 30-day plan')&&resource.text.includes('Share answers with ChatGPT'));
   check('UI resource has no network or external asset domains',resource?._meta?.ui?.csp?.connectDomains?.length===0&&resource?._meta?.ui?.csp?.resourceDomains?.length===0&&resource?._meta?.ui?.domain===new URL(base).origin);
   const opened=(await rpc('tools/call',{name:'open_attachment_quiz',arguments:{}})).result;
   check('start returns eight questions, four options, and skip without sign-in',!opened?.isError&&opened?.structuredContent?.questions?.length===8&&opened?.structuredContent?.options?.length===4&&opened?.structuredContent?.canSkip===true);
