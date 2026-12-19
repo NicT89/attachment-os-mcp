@@ -48,12 +48,12 @@ const handler = createMcpHandler(
         contents: [{
           uri: QUIZ_URI,
           mimeType: QUIZ_MIME,
-          text: QUIZ_HTML,
+          text: QUIZ_HTML.replace('__PLAN_URL__', new URL('/api/plan',appUrl()).href).replace('__VOICE_URL__',new URL('/reflection',appUrl()).href),
           _meta: {
-            ui: { domain: new URL(appUrl()).origin, prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
-            'openai/widgetDescription': 'Adaptive reflection with an interactive report and 30-day plan. Only discuss answers after explicit sharing.',
+            ui: { domain: new URL(appUrl()).origin, prefersBorder: true, csp: { connectDomains: [new URL(appUrl()).origin], resourceDomains: [] } },
+            'openai/widgetDescription': 'Adaptive reflection with an interactive report and 30-day plan. Only discuss answers after explicit sharing. Use the plan inside this component as the only tracker.',
             'openai/widgetDomain': new URL(appUrl()).origin,
-            'openai/widgetCSP': { connect_domains: [], resource_domains: [] },
+            'openai/widgetCSP': { connect_domains: [new URL(appUrl()).origin], resource_domains: [] },
           },
         }],
       }),
@@ -63,7 +63,7 @@ const handler = createMcpHandler(
       'open_attachment_quiz',
       {
         title: 'Start interactive attachment quiz',
-        description: 'Open the interactive attachment reflection with adaptive follow-ups, report and 30-day plan when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Let the participant complete the report in the component and choose whether to share answers with chat. Do not repeat the questions unless the component is unavailable. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
+        description: 'Open the interactive attachment reflection with adaptive follow-ups, report and 30-day plan when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Let the participant complete the report in the component and choose whether to share answers with chat. Do not repeat the questions unless the component is unavailable. Resume saved plans in this same UI. Never request recovery codes in chat. Do not generate a duplicate tracker. For spoken mode ask one question at a time when Live is active. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
         inputSchema: z.strictObject({}),
         outputSchema: z.strictObject({
           questions: z.array(z.string()).length(8),

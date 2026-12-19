@@ -4,7 +4,13 @@ Every release of the Attachment OS MCP server. The version is set in
 `package.json` and reported by the server as `serverInfo.version`. See
 `docs/RELEASING.md` for the rules.
 
-## [1.0.0] - release candidate
+## [1.1.0] - release candidate
+
+- Five interactive visual chapters, one 30-day tracker and optional progress sharing.
+- Consent-based 45-day recovery of practices and checkmarks with migration 006.
+- Standalone /reflection with optional speech controls. ChatGPT Live remains host-managed.
+
+## [1.0.0]
 
 - Adaptive quiz with contextual follow-ups, interactive relationship report,
   editable guide and 30-day practice tracker. No DB migration.

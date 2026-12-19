@@ -8,6 +8,7 @@ export async function GET(request: Request) {
   if (!secret || actual.length !== expected.length || !timingSafeEqual(actual, expected)) return new Response('Unauthorized', {status:401});
   const sql = database();
   await sql.transaction([
+    sql`delete from practice_plans where expires_at <= now()`,
     sql`delete from guest_sessions where expires_at <= now()`,
     sql`delete from request_limits where window_start < now() - interval '1 day'`
   ]);

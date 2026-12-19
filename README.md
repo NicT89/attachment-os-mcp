@@ -39,7 +39,7 @@ The AI must get the user's confirmation before replacing or deleting a profile.
 Call `open_attachment_quiz` on entry. The widget presents eight stable scored
 items in an adaptive order and up to eight optional contextual questions.
 View the report, edit a guide, and explore the 30-day plan without sharing
-answers. Only scores use the server (two totals). Sharing reviewed choices
+answers. Scoring receives only two totals. With explicit consent, the plan service stores ordered practice IDs and completed days for 45 days. Use the private recovery code in the component to resume. Keep it out of chat. The standalone /reflection route supports optional browser speech. Sharing reviewed choices
 with chat is explicit. Notes and guide edits stay in the open view.
 See [the v1 acceptance checklist](docs/openai-submission/interactive-quiz.md).
 

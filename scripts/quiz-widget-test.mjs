@@ -134,7 +134,7 @@ test('static questionnaire and radio labels match the existing skill',()=>{
   assert.equal(QUIZ_QUESTIONS.length,8);
   assert.deepEqual(QUIZ_OPTIONS,['Rarely or never','Sometimes','Often','Almost always']);
   assert.ok(QUIZ_HTML.includes('no right or wrong answers'));
-  assert.ok(!/<script[^>]+src=|<link[^>]+href=|\bfetch\s*\(|localStorage|sessionStorage/.test(QUIZ_HTML));
+  assert.ok(!/<script[^>]+src=|<link[^>]+href=|navigator.sendBeacon|localStorage|sessionStorage/.test(QUIZ_HTML));
 });
 
 test('frequency and context both route to different questions',async t=>{
@@ -175,4 +175,43 @@ test('all 30 days, private edits, context sharing and changed-answer invalidatio
  assert.match(msg,/A clear check-in/);assert.doesNotMatch(msg,/private note|private guide/);
  click('review');click('edit');choose(1);click('next');click('omit');click('score');await tick();
  click('plan');assert.match(d.querySelector('#count').textContent,/^0 of 30/);
+});
+
+test('personalized chapters and one plan across report and chat',async t=>{
+ const {d,choose,click,calls}=await setup(t);
+ for(let i=0;i<8;i++){
+   const id=QUIZ_QUESTIONS.indexOf(d.querySelector('#step-title').textContent);
+   choose([2,0,3,1,2,1,2,0][id]);click('next');
+   d.querySelectorAll('[data-action=context]')[[0,1,2,1,0,0,2,2][id]].click()
+ }
+ click('score');await tick();
+ assert.match(d.querySelector('.story').textContent,/Space with a way back/);
+ click('nextStory');assert.ok(d.querySelector('.story .dot'));
+ click('nextStory');assert.equal(d.querySelectorAll('.signal').length,8);
+ click('nextStory');assert.match(d.querySelector('.story').textContent,/dinner/);
+ click('nextStory');click('plan');d.querySelector('[data-day]').click();click('result');
+ assert.match(d.querySelector('#screen').textContent,/1 of 30/);
+ click('report');await tick();
+ assert.match(calls.find(c=>c.method==='ui/message').params.content[0].text,/only tracker/);
+});
+test('browser speech requires an explicit start and a confirmed option',t=>{
+ let runs=0;
+ const dom=new JSDOM(QUIZ_HTML,{runScripts:'dangerously',beforeParse(w){
+ w.SpeechRecognition=class{abort(){} start(){runs++;this.onresult({results:[[{transcript:'Often'}]]})}};
+ }});
+ t.after(()=>dom.window.close());const d=dom.window.document;
+ const tap=text=>Array.from(d.querySelectorAll('button')).find(b=>b.textContent===text).click();
+ assert.equal(runs,0);tap('Speak one answer');assert.equal(runs,1);
+ assert.equal(d.querySelector('input:checked'),null);
+ tap('Confirm “Often”');assert.match(d.querySelector('#progress').textContent,/follow-up/);
+});
+
+test('progress share sends only a snapshot after an explicit click',async t=>{
+ const {d,click,answer,calls}=await setup(t);
+ await answer(Array(8).fill(2));click('score');await tick();click('plan');
+ d.querySelector('[data-day]').click();
+ assert.equal(calls.filter(c=>c.method==='ui/message').length,0);
+ click('snapshot');await tick();
+ const msg=calls.find(c=>c.method==='ui/message').params.content[0].text;
+ assert.match(msg,/Completed days: 1\./);assert.doesNotMatch(msg,/anxiety|avoidance|Often|recovery code/i);
 });
