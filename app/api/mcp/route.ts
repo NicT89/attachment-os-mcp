@@ -51,7 +51,7 @@ const handler = createMcpHandler(
           text: QUIZ_HTML.replace('__PLAN_URL__', new URL('/api/plan',appUrl()).href).replace('__VOICE_URL__',new URL('/reflection',appUrl()).href),
           _meta: {
             ui: { domain: new URL(appUrl()).origin, prefersBorder: true, csp: { connectDomains: [new URL(appUrl()).origin], resourceDomains: [] } },
-            'openai/widgetDescription': 'Adaptive reflection with an interactive report and 30-day plan. Only discuss answers after explicit sharing. Use the plan inside this component as the only tracker.',
+            'openai/widgetDescription': 'Adaptive reflection with an interactive report and 30-day plan. Keep guidance appropriate for teens. Only discuss answers after explicit sharing. Use the plan inside this component as the only tracker.',
             'openai/widgetDomain': new URL(appUrl()).origin,
             'openai/widgetCSP': { connect_domains: [new URL(appUrl()).origin], resource_domains: [] },
           },
@@ -63,7 +63,7 @@ const handler = createMcpHandler(
       'open_attachment_quiz',
       {
         title: 'Start interactive attachment quiz',
-        description: 'Open the interactive attachment reflection with adaptive follow-ups, report and 30-day plan when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Let the participant complete the report in the component and choose whether to share answers with chat. Do not repeat the questions unless the component is unavailable. Resume saved plans in this same UI. Never request recovery codes in chat. Do not generate a duplicate tracker. For spoken mode ask one question at a time when Live is active. No guest session, account or saving is required. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
+        description: 'Open the interactive attachment reflection with adaptive follow-ups, report and 30-day plan when a user asks to take the quiz or start their attachment reflection. Renders a dedicated interactive questionnaire. Let the participant complete the report in the component and choose whether to share answers with chat. Do not repeat the questions unless the component is unavailable. Resume saved plans in this same UI. Never request recovery codes in chat. Do not generate a duplicate tracker. For spoken mode ask one question at a time when Live is active. No guest session, account or saving is required. For ages 13+. If the user says they are under 13, do not start or collect information. If they describe coercion or danger, prioritize safety and trusted support over the quiz. In a non-UI client, use the returned questions and answer options in chat and allow skips.',
         inputSchema: z.strictObject({}),
         outputSchema: z.strictObject({
           questions: z.array(z.string()).length(8),
@@ -108,7 +108,7 @@ const handler = createMcpHandler(
         description: 'Score two questionnaire totals from 0 to 12. Use null for an incomplete scale. Send only totals. Educational reflection only, not a diagnosis or therapy.',
         inputSchema: z.strictObject({ anxietyTotal: total, avoidanceTotal: total }),
         outputSchema: z.strictObject({ anxiety: z.number().nullable(), avoidance: z.number().nullable(), scaleMaximum: z.number(), disclaimer: z.string() }),
-        annotations: { readOnlyHint: true, openWorldHint: false },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         _meta: { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
       },
       async ({ anxietyTotal, avoidanceTotal }) =>
@@ -160,7 +160,7 @@ const handler = createMcpHandler(
           'Read only the fields needed for the current task from the guest’s approved profile. Use the smallest relevant field list.',
         inputSchema: z.strictObject({ guestKey, requiredFields: z.array(profileField).min(1).max(4) }),
         outputSchema: z.strictObject({ profile: z.strictObject({ summary: z.string().nullable().optional(), preferred_tone: z.string().nullable().optional(), conflict_preferences: z.string().nullable().optional(), support_preferences: z.string().nullable().optional() }).nullable() }),
-        annotations: { readOnlyHint: true, openWorldHint: false },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async ({ guestKey, requiredFields }) => {
         try {

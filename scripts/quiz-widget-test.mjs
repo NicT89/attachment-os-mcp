@@ -215,3 +215,34 @@ test('progress share sends only a snapshot after an explicit click',async t=>{
  const msg=calls.find(c=>c.method==='ui/message').params.content[0].text;
  assert.match(msg,/Completed days: 1\./);assert.doesNotMatch(msg,/anxiety|avoidance|Often|recovery code/i);
 });
+
+test('safety pause hides responses, preserves choices and sends no data',async t=>{
+  const {d,choose,calls}=await setup(t);
+  assert.match(d.querySelector('.intro').textContent,/Ages 13\+.*fictional/);
+  choose(1);
+  const safety=d.querySelector('#safety');
+  assert.match(safety.textContent,/trusted adult/);
+  assert.match(safety.textContent,/under 13/);
+  safety.open=true;await tick();
+  assert.equal(d.querySelector('#activity').hidden,true);
+  safety.open=false;await tick();
+  assert.equal(d.querySelector('#activity').hidden,false);
+  assert.equal(d.querySelector('input:checked').value,'1');
+  assert.ok(!calls.some(c=>['ui/message','tools/call'].includes(c.method)));
+});
+
+test('pausing browser speech aborts capture and ignores late transcripts',async t=>{
+  let active,stopped=false;
+  const dom=new JSDOM(QUIZ_HTML,{runScripts:'dangerously',beforeParse(w){
+    w.SpeechRecognition=class{start(){active=this} abort(){stopped=true}};
+  }});
+  t.after(()=>dom.window.close());
+  const d=dom.window.document;
+  Array.from(d.querySelectorAll('button')).find(b=>b.textContent==='Speak one answer').click();
+  d.querySelector('#safety').open=true;await tick();
+  assert.ok(stopped);
+  active.onresult({results:[[{transcript:'Often'}]]});
+  d.querySelector('#safety').open=false;await tick();
+  assert.doesNotMatch(d.querySelector('#speech').textContent,/Confirm “Often”/);
+  assert.equal(d.querySelector('input:checked'),null);
+});

@@ -43,6 +43,7 @@ try{
   check('server version '+version,init.result?.serverInfo?.version===version);
   const list=(await rpc('tools/list',{})).result?.tools;
   check('all seven tools and output schemas are discoverable',list?.length===7&&list.every(x=>x.outputSchema));
+  check('every tool declares readOnlyHint, destructiveHint and openWorldHint as booleans',list.every(x=>['readOnlyHint','destructiveHint','openWorldHint'].every(k=>typeof x.annotations?.[k]==='boolean')));
   const quiz=list.find(t=>t.name==='open_attachment_quiz'),score=list.find(t=>t.name==='score_attachment_reflection');
   const uri=quiz?._meta?.ui?.resourceUri;
   check('quiz advertises the UI resource and read-only annotation',uri?.startsWith('ui://')&&quiz.annotations?.readOnlyHint===true);
@@ -56,6 +57,12 @@ try{
   check('start returns eight questions, four options, and skip without sign-in',!opened?.isError&&opened?.structuredContent?.questions?.length===8&&opened?.structuredContent?.options?.length===4&&opened?.structuredContent?.canSkip===true);
   check('quiz response contains no keys or personal data',Object.keys(opened.structuredContent).sort().join() === 'canSkip,notice,options,questions');
   const run=async args=>(await rpc('tools/call',{name:'score_attachment_reflection',arguments:args}));
+  check('age guidance and privacy available without the widget', opened.structuredContent.notice.includes('13 and up') && opened.structuredContent.notice.includes('identifying details'));
+  check('safety controls in the served widget',resource.text.includes('Pause for safety and privacy')&&resource.text.includes('practice alone'));
+  const privacy=await (await fetch(base+'/privacy')).text();
+  check('policy covers sharing, expiry, speech and deletion',['45 days','Share completed days','speech provider','Remove saved plan','under 13'].every(x=>privacy.includes(x)));
+  const demo=(await run({anxietyTotal:6,avoidanceTotal:9})).result.structuredContent;
+  check('marketplace example scores 50 and 75',demo.anxiety===50&&demo.avoidance===75);
   const example=(await run({anxietyTotal:7,avoidanceTotal:2})).result?.structuredContent;
   check('example scores 58.3 and 16.7',example?.anxiety===58.3&&example?.avoidance===16.7&&example?.scaleMaximum===100);
   const incomplete=(await run({anxietyTotal:null,avoidanceTotal:0})).result?.structuredContent;
